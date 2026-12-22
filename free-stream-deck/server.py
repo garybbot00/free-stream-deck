@@ -1,7 +1,6 @@
-import shutil
 #!/usr/bin/env python3
 """
-Lightweight, zero-dependency Windows PC + iPhone Landscape Stream Deck Server.
+Lightweight, zero-dependency Windows & macOS + iPhone Landscape Stream Deck Server.
 Uses only Python standard library (http.server, json, ctypes, urllib).
 """
 
@@ -10,6 +9,8 @@ import datetime
 import json
 import mimetypes
 import os
+import platform
+import shutil
 import re
 import socket
 import subprocess
@@ -50,7 +51,9 @@ def ensure_config_exists() -> None:
     except OSError:
         pass
 MANIFEST_PATH = BASE_DIR / "manifest.json"
-IS_WINDOWS = sys.platform == "win32"
+IS_WINDOWS = platform.system() == "Windows"
+IS_MAC = platform.system() == "Darwin"
+IS_NATIVE = IS_WINDOWS or IS_MAC
 
 GORILLA_KEYWORDS = ("gorilla", "gorealra", "고릴라")
 GORILLA_WEB_URL = "https://www.sbs.co.kr/radio/gorealra.html"
@@ -300,6 +303,19 @@ def clear_gorilla_cache() -> None:
 
 
 def launch_gorilla(cfg: dict) -> dict:
+    if IS_MAC:
+        path = _find_mac_app(GORILLA_KEYWORDS, clean_path_input(cfg.get("gorilla_path", "")))
+        if not path:
+            return {
+                "ok": False,
+                "status": "not_found",
+                "simulated": False,
+                "message": "설치된 고릴라(.app)를 못 찾았어요. 설정에서 경로를 지정해 주세요",
+            }
+        ok, name_or_err = _mac_open_app(path)
+        if ok:
+            return {"ok": True, "status": "launched", "simulated": False, "message": f"{name_or_err}을 열었어요"}
+        return {"ok": False, "status": "error", "simulated": False, "message": f"고릴라 실행 실패: {name_or_err}"}
     path, source = find_gorilla(cfg, use_cache=True)
     if not IS_WINDOWS:
         if path:
@@ -663,6 +679,18 @@ def switch_gorilla_channel(channel_key: str, cfg: dict) -> dict:
             "message": "설정 → 고릴라 채널 좌표 저장에서 3초만 맞춰 주세요",
         }
 
+    if IS_MAC:
+        running, _h, _p = is_gorilla_running()
+        if not running:
+            launch_gorilla(cfg)
+        return {
+            "ok": False,
+            "status": "mac_accessibility_needed",
+            "channel": channel_key,
+            "label": label,
+            "simulated": False,
+            "message": "macOS 자동 탭 클릭은 손쉬운 사용(Accessibility) 권한이 필요합니다. 고릴라 창을 열어두었습니다.",
+        }
     if not IS_WINDOWS:
         return {"ok": True, "status": "simulated", "channel": channel_key, "label": label, "simulated": True, "message": f"[시뮬레이션] {label}으로 전환했어요 ({coord[0]:.2f}, {coord[1]:.2f})"}
 
@@ -698,6 +726,8 @@ def cycle_gorilla_channel(cfg: dict, current_hint: str | None = None) -> dict:
 
 def find_kakaotalk(cfg: dict | None = None) -> str | None:
     cfg = cfg or {}
+    if IS_MAC:
+        return _find_mac_app(("kakaotalk", "kakao", "카카오톡"), clean_path_input(cfg.get("kakaotalk_path", "")))
     custom = clean_path_input(cfg.get("kakaotalk_path", ""))
     if custom:
         expanded = os.path.expandvars(custom)
@@ -738,6 +768,12 @@ def find_kakaotalk(cfg: dict | None = None) -> str | None:
 
 
 def launch_kakaotalk(cfg: dict) -> dict:
+    if IS_MAC:
+        path = find_kakaotalk(cfg)
+        if not path:
+            return {"ok": False, "status": "not_found", "simulated": False, "message": "설치된 KakaoTalk.app을 못 찾았어요. config.json의 kakaotalk_path를 지정해 주세요"}
+        ok, res = _mac_open_app(path)
+        return {"ok": ok, "status": "launched" if ok else "error", "simulated": False, "message": "카카오톡을 열었어요" if ok else f"카카오톡 실행 실패: {res}"}
     if not IS_WINDOWS:
         return {"ok": True, "status": "simulated", "simulated": True, "message": "[시뮬레이션] 카카오톡 실행"}
     path = find_kakaotalk(cfg)
@@ -845,6 +881,8 @@ def _scan_shortcuts_and_exes(keywords: tuple[str, ...], extra_paths: tuple[str, 
 
 def find_whale(cfg: dict | None = None) -> str | None:
     cfg = cfg or {}
+    if IS_MAC:
+        return _find_mac_app(APP_DETECT_KEYWORDS["whale"], clean_path_input(str(cfg.get("whale_path", ""))))
     custom = clean_path_input(str(cfg.get("whale_path", "")))
     if custom:
         expanded = os.path.expandvars(custom)
@@ -860,6 +898,12 @@ def find_whale(cfg: dict | None = None) -> str | None:
 
 def launch_whale(cfg: dict | None = None) -> dict:
     cfg = cfg or {}
+    if IS_MAC:
+        path = find_whale(cfg)
+        if not path:
+            return {"ok": False, "status": "not_found", "simulated": False, "message": "설치된 Naver Whale.app을 못 찾았어요. 설정에서 경로를 지정해 주세요"}
+        ok, res = _mac_open_app(path)
+        return {"ok": ok, "status": "launched" if ok else "error", "simulated": False, "message": "웨일을 열었어요" if ok else f"웨일 실행 실패: {res}"}
     if not IS_WINDOWS:
         return {"ok": True, "status": "simulated", "simulated": True, "message": "[시뮬레이션] 네이버 웨일 실행"}
     hwnd = _find_window_by_keywords(APP_DETECT_KEYWORDS["whale"])
@@ -882,6 +926,9 @@ def launch_whale(cfg: dict | None = None) -> dict:
 
 def find_agent_app(agent_key: str, cfg: dict | None = None) -> str | None:
     cfg = cfg or {}
+    if IS_MAC:
+        kws = APP_DETECT_KEYWORDS.get(agent_key, (agent_key,))
+        return _find_mac_app(kws, clean_path_input(str((cfg.get("agents") or {}).get(agent_key, ""))))
     custom = clean_path_input(str((cfg.get("agents") or {}).get(agent_key, "")))
     if custom and not custom.lower().startswith(("http://", "https://")):
         expanded = os.path.expandvars(custom)
@@ -930,6 +977,24 @@ def launch_agent(agent_key: str, override_target=None, cfg: dict | None = None) 
         cfg_target = ""
 
     target = raw_override or cfg_target
+
+    if IS_MAC:
+        mac_path = None
+        if target and not target.lower().startswith(("http://", "https://")):
+            exp = os.path.expanduser(target)
+            if os.path.exists(exp):
+                mac_path = exp
+        if not mac_path:
+            mac_path = find_agent_app(agent_key, cfg)
+        if not mac_path:
+            return {
+                "ok": False,
+                "status": "not_found",
+                "simulated": False,
+                "message": "설정 → 에이전트 프로그램 경로에서 .app 실행 파일을 지정해 주세요",
+            }
+        ok, res = _mac_open_app(mac_path)
+        return {"ok": ok, "status": "launched" if ok else "error", "simulated": False, "message": f"{label} 실행됨" if ok else f"{label} 실행 실패: {res}"}
 
     if not IS_WINDOWS:
         if target:
@@ -988,6 +1053,9 @@ def _find_gorilla_process_name() -> str | None:
 
 
 def is_gorilla_running() -> tuple[bool, int, str | None]:
+    if IS_MAC:
+        running, proc = _mac_is_app_running(GORILLA_KEYWORDS)
+        return running, 0, proc
     if not IS_WINDOWS:
         return _SIMULATED_GORILLA_RUNNING, 0, None
     hwnd = _find_gorilla_hwnd()
@@ -1026,6 +1094,20 @@ def close_gorilla(hwnd: int = 0, exe_name: str | None = None) -> bool:
 def toggle_gorilla(cfg: dict) -> dict:
     global _SIMULATED_GORILLA_RUNNING
     running, hwnd, exe_name = is_gorilla_running()
+    if IS_MAC:
+        if not running:
+            res = launch_gorilla(cfg)
+            res["running"] = bool(res.get("ok"))
+            res["gorilla_running"] = bool(res.get("ok"))
+            if res.get("ok"):
+                res["message"] = "고릴라를 켰어요"
+            return res
+        app_path = _find_mac_app(GORILLA_KEYWORDS, clean_path_input(cfg.get("gorilla_path", "")))
+        app_name = _mac_app_name(app_path) if app_path else (exe_name or "SBS Gorilla")
+        ok, err = _mac_run_osascript(f'tell application "{app_name}" to quit')
+        if ok:
+            return {"ok": True, "status": "stopped", "running": False, "gorilla_running": False, "simulated": False, "message": "고릴라를 껐어요"}
+        return {"ok": False, "status": "error", "running": True, "gorilla_running": True, "simulated": False, "message": f"고릴라 종료 실패: {err}"}
     if not IS_WINDOWS:
         _SIMULATED_GORILLA_RUNNING = not _SIMULATED_GORILLA_RUNNING
         if _SIMULATED_GORILLA_RUNNING:
@@ -1044,6 +1126,188 @@ def toggle_gorilla(cfg: dict) -> dict:
     if closed:
         return {"ok": True, "status": "stopped", "running": False, "gorilla_running": False, "simulated": False, "message": "고릴라를 껐어요"}
     return {"ok": False, "status": "error", "running": True, "gorilla_running": True, "simulated": False, "message": "고릴라를 종료하지 못했어요"}
+
+
+
+# ---------------------------------------------------------------------------
+# macOS Native Helpers (zero-dependency via osascript / open / pmset / pgrep)
+# ---------------------------------------------------------------------------
+
+def _mac_run_osascript(script: str, timeout: int = 4) -> tuple[bool, str]:
+    try:
+        res = subprocess.run(
+            ["osascript", "-e", script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+        return res.returncode == 0, (res.stdout or res.stderr or "").strip()
+    except Exception as exc:
+        return False, str(exc)
+
+
+def _find_mac_app(keywords: tuple[str, ...], custom_path: str = "") -> str | None:
+    if custom_path:
+        expanded = os.path.expanduser(clean_path_input(custom_path))
+        if os.path.exists(expanded) and expanded.lower().endswith(".app"):
+            return expanded
+    search_roots = [
+        "/Applications",
+        "/System/Applications",
+        os.path.expanduser("~/Applications"),
+    ]
+    for root_dir in search_roots:
+        if not os.path.isdir(root_dir):
+            continue
+        try:
+            for entry in os.listdir(root_dir):
+                low = entry.lower()
+                if low.endswith(".app") and any(k in low for k in keywords):
+                    return os.path.join(root_dir, entry)
+        except OSError:
+            continue
+        try:
+            for sub in os.listdir(root_dir):
+                sub_path = os.path.join(root_dir, sub)
+                if not os.path.isdir(sub_path) or sub.lower().endswith(".app"):
+                    continue
+                for entry in os.listdir(sub_path):
+                    low = entry.lower()
+                    if low.endswith(".app") and any(k in low for k in keywords):
+                        return os.path.join(sub_path, entry)
+        except OSError:
+            continue
+    return None
+
+
+def _mac_app_name(app_path_or_name: str) -> str:
+    base = os.path.basename(app_path_or_name.rstrip("/"))
+    if base.lower().endswith(".app"):
+        return base[:-4]
+    return base
+
+
+def _mac_open_app(app_path: str) -> tuple[bool, str]:
+    try:
+        subprocess.Popen(["open", "-a", app_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True, _mac_app_name(app_path)
+    except Exception:
+        try:
+            subprocess.Popen(["open", app_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True, _mac_app_name(app_path)
+        except Exception as exc:
+            return False, str(exc)
+
+
+def _mac_is_app_running(keywords: tuple[str, ...]) -> tuple[bool, str | None]:
+    ok, out = _mac_run_osascript(
+        'tell application "System Events" to get name of every process whose background only is false'
+    )
+    if ok and out:
+        for proc in [x.strip() for x in out.split(",")]:
+            if any(k in proc.lower() for k in keywords):
+                return True, proc
+    for kw in keywords:
+        try:
+            res = subprocess.run(["pgrep", "-fi", kw], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+            if res.returncode == 0:
+                return True, kw
+        except Exception:
+            pass
+    return False, None
+
+
+def _mac_volume_step(delta: int) -> tuple[bool, str]:
+    ok, cur_s = _mac_run_osascript("output volume of (get volume settings)")
+    try:
+        cur = int(float(cur_s)) if ok else 50
+    except ValueError:
+        cur = 50
+    nxt = max(0, min(100, cur + delta))
+    ok2, err = _mac_run_osascript(f"set volume output volume {nxt}")
+    if ok2:
+        return True, f"볼륨 {nxt}%"
+    return False, f"볼륨 조절 실패: {err}"
+
+
+def _mac_toggle_mute() -> tuple[bool, str]:
+    ok, cur_s = _mac_run_osascript("output muted of (get volume settings)")
+    muted = ok and cur_s.strip().lower() == "true"
+    nxt = "false" if muted else "true"
+    ok2, err = _mac_run_osascript(f"set volume output muted {nxt}")
+    if ok2:
+        return True, "음소거 해제" if muted else "음소거 켜짐"
+    return False, f"음소거 전환 실패: {err}"
+
+
+def _mac_media_action(action: str) -> tuple[bool, str]:
+    script_map = {
+        "media_play_pause": (
+            """if application "Spotify" is running then
+  tell application "Spotify" to playpause
+else if application "Music" is running then
+  tell application "Music" to playpause
+else
+  error "실행 중인 음악 앱이 없습니다"
+end if""",
+            "재생 / 일시정지",
+        ),
+        "media_next": (
+            """if application "Spotify" is running then
+  tell application "Spotify" to next track
+else if application "Music" is running then
+  tell application "Music" to next track
+else
+  error "실행 중인 음악 앱이 없습니다"
+end if""",
+            "다음 곡",
+        ),
+        "media_prev": (
+            """if application "Spotify" is running then
+  tell application "Spotify" to previous track
+else if application "Music" is running then
+  tell application "Music" to previous track
+else
+  error "실행 중인 음악 앱이 없습니다"
+end if""",
+            "이전 곡",
+        ),
+        "media_stop": (
+            """if application "Spotify" is running then
+  tell application "Spotify" to pause
+else if application "Music" is running then
+  tell application "Music" to stop
+else
+  error "실행 중인 음악 앱이 없습니다"
+end if""",
+            "재생 정지",
+        ),
+    }
+    script, label = script_map[action]
+    ok, err = _mac_run_osascript(script)
+    if ok:
+        return True, label
+    return False, f"{label}: {err or 'Music/Spotify 앱이 실행 중이 아닙니다'}"
+
+
+def _mac_key_action(action: str) -> tuple[bool, str]:
+    mapping = {
+        "show_desktop": ('tell application "System Events" to key code 103', "바탕화면 보기"),
+        "task_view": ('tell application "System Events" to key code 126 using control down', "Mission Control"),
+        "alt_tab": ('tell application "System Events" to keystroke tab using command down', "앱 전환 (Cmd+Tab)"),
+        "copy": ('tell application "System Events" to keystroke "c" using command down', "복사 (Cmd+C)"),
+        "paste": ('tell application "System Events" to keystroke "v" using command down', "붙여넣기 (Cmd+V)"),
+        "undo": ('tell application "System Events" to keystroke "z" using command down', "실행 취소 (Cmd+Z)"),
+    }
+    script, label = mapping[action]
+    ok, err = _mac_run_osascript(script)
+    if ok:
+        return True, label
+    if "not allowed" in err.lower() or "1002" in err:
+        return False, "macOS 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 터미널을 허용해 주세요"
+    return False, f"{label} 실패: {err}"
 
 
 def execute_action(action: str, value=None, cfg: dict | None = None) -> dict:
@@ -1102,6 +1366,26 @@ def execute_action(action: str, value=None, cfg: dict | None = None) -> dict:
 
     if action in key_actions:
         fn, label = key_actions[action]
+        if IS_MAC:
+            if action == "vol_up":
+                step = int(value) if str(value or "").isdigit() else 6
+                ok, msg = _mac_volume_step(step)
+            elif action == "vol_down":
+                step = int(value) if str(value or "").isdigit() else 6
+                ok, msg = _mac_volume_step(-step)
+            elif action == "vol_mute":
+                ok, msg = _mac_toggle_mute()
+            elif action == "screenshot":
+                try:
+                    subprocess.Popen(["screencapture", "-i", "-c"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    ok, msg = True, "영역 캡처 (클립보드 복사)"
+                except Exception as exc:
+                    ok, msg = False, f"화면 캡처 실패: {exc}"
+            elif action in ("media_play_pause", "media_next", "media_prev", "media_stop"):
+                ok, msg = _mac_media_action(action)
+            else:
+                ok, msg = _mac_key_action(action)
+            return {"ok": ok, "status": "ok" if ok else "error", "message": msg, "simulated": False}
         if not IS_WINDOWS:
             return {"ok": True, "status": "simulated", "message": f"[시뮬레이션] {label}", "simulated": True}
         try:
@@ -1111,6 +1395,12 @@ def execute_action(action: str, value=None, cfg: dict | None = None) -> dict:
             return {"ok": False, "status": "error", "message": f"{label} 실패: {exc}", "simulated": False}
 
     if action == "lock_pc":
+        if IS_MAC:
+            try:
+                subprocess.Popen(["pmset", "displaysleepnow"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return {"ok": True, "status": "ok", "message": "화면 잠금 / 끄기", "simulated": False}
+            except Exception as exc:
+                return {"ok": False, "status": "error", "message": f"화면 잠금 실패: {exc}", "simulated": False}
         if not IS_WINDOWS:
             return {"ok": True, "status": "simulated", "message": "[시뮬레이션] PC 화면 잠금", "simulated": True}
         try:
@@ -1129,10 +1419,26 @@ def execute_action(action: str, value=None, cfg: dict | None = None) -> dict:
         webbrowser.open(target)
         return {"ok": True, "status": "ok", "message": "브라우저에서 열림", "simulated": False}
 
+    if IS_MAC:
+        mac_builtin = {
+            "explorer": ("Finder", ["open", os.path.expanduser("~")]),
+            "calculator": ("Calculator", ["open", "-a", "Calculator"]),
+            "notepad": ("TextEdit", ["open", "-a", "TextEdit"]),
+            "taskmgr": ("Activity Monitor", ["open", "-a", "Activity Monitor"]),
+            "settings": ("System Settings", ["open", "-a", "System Settings"]),
+        }
+        if action in mac_builtin:
+            m_label, m_cmd = mac_builtin[action]
+            try:
+                subprocess.Popen(m_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return {"ok": True, "status": "ok", "message": f"{m_label} 열림", "simulated": False}
+            except Exception as exc:
+                return {"ok": False, "status": "error", "message": f"{m_label} 실행 실패: {exc}", "simulated": False}
+
     apps = cfg.get("apps") or {}
     if action in apps and isinstance(apps[action], dict):
         ok, msg = launch_app_entry(apps[action])
-        return {"ok": ok, "status": "ok" if ok else "error", "message": msg, "simulated": not IS_WINDOWS}
+        return {"ok": ok, "status": "ok" if ok else "error", "message": msg, "simulated": not IS_NATIVE}
 
     return {"ok": False, "status": "error", "message": f"알 수 없는 명령: {action}", "simulated": False}
 
@@ -1457,6 +1763,8 @@ class DeckHandler(BaseHTTPRequestHandler):
                     "ok": True,
                     "platform": sys.platform,
                     "windows_native": IS_WINDOWS,
+                    "mac_native": IS_MAC,
+                    "platform": platform.system().lower(),
                     "version": "1.1.0",
                 }
             )
