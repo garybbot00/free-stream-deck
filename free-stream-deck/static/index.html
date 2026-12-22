@@ -1,0 +1,3020 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="StreamDeck">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0c0f14">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='42' fill='%2310141c'/%3E%3Crect x='22' y='24' width='136' height='58' rx='18' fill='rgba(255,255,255,0.14)' stroke='rgba(255,255,255,0.28)' stroke-width='2'/%3E%3Crect x='22' y='98' width='62' height='58' rx='18' fill='rgba(255,255,255,0.08)' stroke='rgba(255,255,255,0.2)' stroke-width='2'/%3E%3Crect x='96' y='98' width='62' height='58' rx='18' fill='rgba(255,255,255,0.12)' stroke='rgba(255,255,255,0.24)' stroke-width='2'/%3E%3C/svg%3E">
+  <title>Stream Deck Dashboard</title>
+  <style>
+    :root {
+      --bg-base: #0b0e13;
+      --glass-opacity: 0.085;
+      --glass-blur: 26px;
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-border-subtle: rgba(255, 255, 255, 0.10);
+      --glass-border-strong: rgba(255, 255, 255, 0.36);
+      --glass-sheet: rgba(18, 22, 31, 0.80);
+      --text-primary: rgba(248, 250, 252, 0.95);
+      --text-secondary: rgba(203, 213, 225, 0.72);
+      --text-muted: rgba(148, 163, 184, 0.62);
+      --tint-ok: #78c8a0;
+      --tint-warn: #d8b982;
+      --tint-danger: #d98282;
+      --cols: 6;
+      --rows: 3;
+      --btn-scale: 1;
+      --tile-radius: 22px;
+      --icon-radius: 14px;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+      --bg-grad: radial-gradient(120% 100% at 50% 0%, #151b26 0%, #0d1016 55%, #090b0f 100%);
+      --orb-a: rgba(64, 96, 145, 0.48);
+      --orb-b: rgba(98, 114, 134, 0.36);
+      --orb-c: rgba(168, 174, 184, 0.16);
+    }
+
+    [data-theme="ocean"] {
+      --bg-grad: radial-gradient(120% 100% at 20% 0%, #0d2238 0%, #09131f 55%, #060b12 100%);
+      --orb-a: rgba(34, 116, 165, 0.48);
+      --orb-b: rgba(56, 142, 156, 0.32);
+      --orb-c: rgba(125, 184, 218, 0.18);
+    }
+    [data-theme="smoke"] {
+      --bg-grad: radial-gradient(120% 100% at 50% 0%, #231e1b 0%, #141211 55%, #0b0a09 100%);
+      --orb-a: rgba(152, 122, 98, 0.40);
+      --orb-b: rgba(120, 108, 102, 0.34);
+      --orb-c: rgba(202, 186, 168, 0.16);
+    }
+    [data-theme="aurora"] {
+      --bg-grad: radial-gradient(120% 100% at 30% 0%, #14242b 0%, #0f1320 55%, #0a0b12 100%);
+      --orb-a: rgba(74, 148, 138, 0.38);
+      --orb-b: rgba(112, 98, 168, 0.36);
+      --orb-c: rgba(128, 168, 198, 0.18);
+    }
+
+    [data-shape="squircle"] { --tile-radius: 22px; --icon-radius: 14px; }
+    [data-shape="round"]    { --tile-radius: 34px; --icon-radius: 999px; }
+    [data-shape="sharp"]    { --tile-radius: 8px;  --icon-radius: 6px; }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- Ambient Breathing Backdrop ---------- */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: var(--bg-grad);
+      transition: background 0.6s ease;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(88px);
+      -webkit-filter: blur(88px);
+      opacity: 0.44;
+      will-change: transform, opacity;
+      transition: background 0.6s ease;
+    }
+
+    .orb-1 {
+      width: 54vw; height: 54vw; top: -20vw; left: -10vw;
+      background: radial-gradient(circle, var(--orb-a) 0%, transparent 70%);
+      animation: breatheOne 22s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 50vw; height: 50vw; bottom: -22vw; right: -10vw;
+      background: radial-gradient(circle, var(--orb-b) 0%, transparent 72%);
+      animation: breatheTwo 26s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 42vw; height: 42vw; top: 18vh; right: 24vw;
+      background: radial-gradient(circle, var(--orb-c) 0%, transparent 72%);
+      animation: breatheThree 30s ease-in-out infinite alternate;
+    }
+
+    @keyframes breatheOne {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(4vw, 3vh, 0) scale(1.08); }
+    }
+    @keyframes breatheTwo {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-4vw, -3vh, 0) scale(1.1); }
+    }
+    @keyframes breatheThree {
+      0% { transform: translate3d(0, 0, 0) scale(0.95); }
+      100% { transform: translate3d(-3vw, 2vh, 0) scale(1.06); }
+    }
+
+    /* ---------- App Shell ---------- */
+    .app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+      gap: 9px;
+    }
+
+    /* ---------- Compact Floating Top Bar ---------- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, calc(var(--glass-opacity) * 0.85));
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+      backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+      flex-shrink: 0;
+    }
+
+    .top-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+    .brand-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 0 6px;
+      font-size: 0.78rem; font-weight: 600; letter-spacing: -0.02em;
+      color: var(--text-primary); white-space: nowrap;
+    }
+
+    .mini-clock {
+      font-size: 0.82rem; font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      padding-left: 7px;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .grid-lock-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 24px; padding: 0 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      color: var(--text-secondary);
+      font-size: 0.66rem; font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 28px; padding: 0 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--glass-border-subtle);
+      color: var(--text-primary);
+      font-size: 0.72rem; font-weight: 500; white-space: nowrap;
+      cursor: pointer; transition: transform 0.2s var(--spring), background 0.18s ease;
+    }
+    .pill:active { transform: scale(0.95); }
+
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 999px;
+      background: var(--tint-warn);
+      box-shadow: 0 0 8px rgba(216, 185, 130, 0.55); flex-shrink: 0;
+    }
+    .status-dot.connected {
+      background: var(--tint-ok);
+      box-shadow: 0 0 8px rgba(120, 200, 160, 0.65);
+    }
+    .conn-label { color: var(--text-secondary); font-size: 0.69rem; }
+
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 999px;
+      border: 1px solid var(--glass-border-subtle);
+      background: rgba(255, 255, 255, 0.07);
+      color: rgba(241, 245, 249, 0.9);
+      cursor: pointer;
+      transition: transform 0.2s var(--spring), background 0.18s ease, border-color 0.18s ease;
+      flex-shrink: 0;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.active {
+      background: rgba(255, 255, 255, 0.24);
+      border-color: rgba(255, 255, 255, 0.44);
+      color: #fff;
+    }
+
+    .page-dots {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 2px; height: 28px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid var(--glass-border-subtle);
+    }
+    .page-dot {
+      min-width: 22px; height: 22px;
+      border: none; border-radius: 999px; background: transparent;
+      color: var(--text-muted); font-size: 0.69rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s var(--spring);
+    }
+    .page-dot.active { background: rgba(255, 255, 255, 0.20); color: var(--text-primary); }
+
+    /* ---------- Fixed 6x3 Bento Grid ---------- */
+    .deck-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+    }
+
+    .deck-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      grid-auto-flow: dense;
+      gap: 10px;
+    }
+
+    /* Shared frosted tile base */
+    .tile {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      border-radius: var(--tile-radius);
+      background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, calc(var(--glass-opacity) + 0.025)) 0%,
+        rgba(255, 255, 255, calc(var(--glass-opacity) * 0.78)) 100%
+      );
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.30),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+      color: var(--text-primary);
+      overflow: hidden;
+      transition:
+        transform 0.24s var(--spring),
+        border-radius 0.28s var(--spring),
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.22s ease;
+      --accent-color: #9ec5f0;
+    }
+
+    .tile::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(90% 55% at 25% 0%, rgba(255, 255, 255, 0.11) 0%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .tile.selected-edit {
+      border-style: solid !important;
+      border-width: 1.5px;
+      border-color: rgba(255, 255, 255, 0.78) !important;
+      box-shadow:
+        0 0 0 2px rgba(158, 197, 240, 0.28),
+        0 12px 30px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.38);
+      animation: none !important;
+    }
+
+    .edit-mode .tile {
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+
+    .edit-pill-tag {
+      position: absolute;
+      top: 7px; left: 8px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 0.56rem; font-weight: 700;
+      background: rgba(15, 23, 42, 0.62);
+      color: rgba(248, 250, 252, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 5;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .selected-edit .edit-pill-tag {
+      background: rgba(248, 250, 252, 0.92);
+      color: #0b0e13;
+      border-color: transparent;
+    }
+
+    /* ---------- Action Tiles ---------- */
+    .key {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(6px * var(--btn-scale));
+      padding: 8px;
+      cursor: pointer;
+    }
+
+    .key.size-wide {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: calc(12px * var(--btn-scale));
+      padding: 10px 16px;
+    }
+
+    .key.size-xl .key-icon-wrap {
+      min-width: calc(40px * var(--btn-scale));
+      min-height: calc(40px * var(--btn-scale));
+    }
+    .key.size-xl .key-icon-wrap svg {
+      width: calc(38px * var(--btn-scale));
+      height: calc(38px * var(--btn-scale));
+    }
+    .key.size-xl .key-label {
+      font-size: calc(0.95rem * var(--btn-scale));
+    }
+
+    .key::after {
+      content: "";
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 140%; height: 140%;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.26) 0%, transparent 68%);
+      opacity: 0; pointer-events: none;
+    }
+    .key.rippling::after { animation: glassRipple 0.5s var(--spring) forwards; }
+
+    @keyframes glassRipple {
+      0% { transform: translate(-50%, -50%) scale(0.15); opacity: 0.72; }
+      100% { transform: translate(-50%, -50%) scale(1.15); opacity: 0; }
+    }
+
+    .key:active, .key.pressed {
+      transform: scale(0.95);
+      border-color: rgba(255, 255, 255, 0.38);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    }
+
+    .key-badge {
+      position: absolute;
+      top: 8px; right: 9px;
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 1px 5px; border-radius: 999px;
+      font-size: 0.52rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(226, 232, 240, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      z-index: 2;
+    }
+    .key-badge::before {
+      content: ""; width: 4px; height: 4px; border-radius: 50%;
+      background: var(--accent-color);
+    }
+
+    .key-icon-wrap {
+      position: relative; z-index: 1;
+      display: flex; align-items: center; justify-content: center;
+      width: auto;
+      height: auto;
+      min-width: calc(30px * var(--btn-scale));
+      min-height: calc(30px * var(--btn-scale));
+      border-radius: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: color-mix(in srgb, var(--accent-color) 38%, #f8fafc);
+      flex-shrink: 0;
+    }
+    .key-icon-wrap svg {
+      width: calc(28px * var(--btn-scale));
+      height: calc(28px * var(--btn-scale));
+      stroke-width: 1.72;
+    }
+
+    .key-text-group {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center; min-width: 0; gap: 1px;
+    }
+    .key.size-wide .key-text-group { align-items: flex-start; }
+
+    .key-label {
+      font-size: calc(0.72rem * var(--btn-scale));
+      font-weight: 500; letter-spacing: -0.015em;
+      color: rgba(241, 245, 249, 0.92);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    .key-sub {
+      font-size: 0.62rem; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: none;
+    }
+    .key.size-wide .key-sub, .key.size-xl .key-sub { display: block; }
+
+    .display-icon .key-label, .display-icon .key-sub { display: none !important; }
+    .display-icon .key-icon-wrap {
+      min-width: calc(40px * var(--btn-scale));
+      min-height: calc(40px * var(--btn-scale));
+    }
+    .display-icon .key-icon-wrap svg {
+      width: calc(36px * var(--btn-scale));
+      height: calc(36px * var(--btn-scale));
+    }
+
+    /* ---------- Adaptive Live Widget Cards ---------- */
+    .widget-card {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .widget-kicker {
+      font-size: 0.61rem; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Clock */
+    .clock-widget-main { display: flex; align-items: baseline; gap: 6px; }
+    .clock-big {
+      font-size: clamp(1.45rem, 3.2vw, 2.35rem);
+      font-weight: 600; letter-spacing: -0.04em; line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .widget-card.size-1x1 .clock-big { font-size: clamp(1.15rem, 2.2vw, 1.55rem); }
+    .widget-card.size-1x1 .clock-sec, .widget-card.size-1x1 .clock-next-ev { display: none; }
+    .widget-card.size-tall .clock-big, .widget-card.size-xl .clock-big { font-size: clamp(2.1rem, 4.8vw, 3.6rem); }
+
+    .clock-sec {
+      font-size: clamp(0.75rem, 1.3vw, 1rem);
+      font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-muted);
+    }
+    .clock-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 0.69rem; color: var(--text-secondary);
+      white-space: nowrap; overflow: hidden;
+    }
+    .clock-next-ev {
+      overflow: hidden; text-overflow: ellipsis;
+      color: rgba(158, 197, 240, 0.9); font-size: 0.66rem; font-weight: 500;
+    }
+
+    /* Weather */
+    .weather-widget-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .weather-temp {
+      font-size: clamp(1.5rem, 3.1vw, 2.25rem);
+      font-weight: 500; letter-spacing: -0.04em; line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .widget-card.size-1x1 .weather-temp { font-size: 1.35rem; }
+    .widget-card.size-1x1 .weather-icon-big { width: 28px; height: 28px; border-radius: 10px; }
+    .widget-card.size-1x1 .weather-extra { display: none; }
+    .widget-card.size-tall .weather-temp, .widget-card.size-xl .weather-temp { font-size: clamp(2.1rem, 4.8vw, 3.4rem); }
+    .widget-card.size-tall .weather-icon-big, .widget-card.size-xl .weather-icon-big { width: 56px; height: 56px; border-radius: 18px; }
+
+    .weather-icon-big {
+      width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(248, 250, 252, 0.92);
+      background: rgba(158, 197, 240, 0.14);
+      border: 1px solid rgba(158, 197, 240, 0.24);
+      border-radius: 13px; flex-shrink: 0;
+    }
+    .weather-icon-big svg { width: 62%; height: 62%; stroke-width: 1.6; }
+    .weather-details {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 0.67rem; color: var(--text-secondary);
+      white-space: nowrap; overflow: hidden;
+    }
+
+    /* Media / Gorilla */
+    .media-top { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+    .media-art {
+      width: 36px; height: 36px; border-radius: 12px;
+      background: linear-gradient(145deg, rgba(212, 163, 144, 0.28), rgba(212, 163, 144, 0.08));
+      border: 1px solid rgba(212, 163, 144, 0.34);
+      color: #f3d2c5;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .widget-card.size-tall .media-art, .widget-card.size-xl .media-art { width: 52px; height: 52px; border-radius: 16px; }
+    .media-art svg { width: 54%; height: 54%; stroke-width: 1.7; }
+    .media-meta { min-width: 0; flex: 1; }
+    .media-title { font-size: 0.84rem; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .media-sub { font-size: 0.63rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .media-controls { display: flex; align-items: center; gap: 5px; }
+    .widget-card.size-1x1 .media-meta { display: none; }
+    .widget-card.size-1x1 .media-controls .hide-sm { display: none; }
+    .mini-ctrl {
+      flex: 1; height: 28px; border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.075);
+      color: rgba(248, 250, 252, 0.92);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.18s var(--spring), background 0.16s ease;
+    }
+    .widget-card.size-tall .mini-ctrl { height: 36px; border-radius: 12px; }
+    .mini-ctrl:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.22); }
+    .mini-ctrl.primary { background: rgba(248, 250, 252, 0.18); border-color: rgba(255, 255, 255, 0.28); }
+    .mini-ctrl svg { width: 14px; height: 14px; stroke-width: 1.85; }
+
+    /* Calendar */
+    .cal-mini-list { display: flex; flex-direction: column; gap: 7px; min-height: 0; overflow: hidden; flex: 1; justify-content: center; }
+    .cal-mini-row {
+      display: flex; align-items: center; gap: 8px; font-size: 0.72rem; min-width: 0;
+      padding: 5px 8px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .widget-card.size-1x1 .cal-mini-row { padding: 3px 5px; gap: 4px; }
+    .widget-card.size-1x1 .cal-mini-time { display: none; }
+    .cal-mini-time {
+      flex-shrink: 0; padding: 1px 6px; border-radius: 6px;
+      background: rgba(158, 197, 240, 0.16); color: rgba(224, 242, 254, 0.9);
+      font-size: 0.62rem; font-weight: 600; font-variant-numeric: tabular-nums;
+    }
+    .cal-mini-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(241, 245, 249, 0.92); font-weight: 500; }
+
+    /* ---------- Live Floating Edit Quick Bar ---------- */
+    .edit-bar {
+      position: fixed;
+      left: 50%;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(130%);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(18, 23, 33, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      z-index: 55;
+      transition: transform 0.28s var(--spring);
+      max-width: 96vw;
+      overflow-x: auto;
+    }
+    .edit-bar.open { transform: translateX(-50%) translateY(0); }
+
+    .eb-group {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 5px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      white-space: nowrap;
+    }
+    .eb-label { font-size: 0.66rem; color: var(--text-secondary); padding: 0 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .eb-btn {
+      min-width: 26px; height: 26px; padding: 0 7px;
+      border-radius: 999px; border: none;
+      background: rgba(255, 255, 255, 0.10);
+      color: var(--text-primary); font-size: 0.76rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .eb-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.24); }
+    .eb-btn.primary { background: rgba(248, 250, 252, 0.92); color: #0c0f14; }
+    .eb-title {
+      font-size: 0.72rem; font-weight: 600; color: #fff;
+      max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      padding: 0 4px;
+    }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed; left: 50%; top: max(58px, calc(env(safe-area-inset-top) + 50px));
+      transform: translateX(-50%) translateY(-10px) scale(0.96);
+      padding: 8px 16px; border-radius: 999px;
+      background: rgba(20, 25, 34, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      color: var(--text-primary); font-size: 0.76rem; font-weight: 500;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.24s var(--spring);
+      z-index: 95; white-space: nowrap; max-width: 88vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    .toast.error { border-color: rgba(217, 130, 130, 0.5); color: #f5c6c6; }
+
+    /* ---------- Frosted Drawer & Modal Sheets ---------- */
+    .backdrop {
+      position: fixed; inset: 0;
+      background: rgba(6, 8, 12, 0.46);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      opacity: 0; pointer-events: none; transition: opacity 0.24s ease; z-index: 60;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      right: max(10px, env(safe-area-inset-right));
+      bottom: max(10px, env(safe-area-inset-bottom));
+      width: min(360px, 92vw);
+      border-radius: 24px;
+      background: var(--glass-sheet);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(36px) saturate(180%); -webkit-backdrop-filter: blur(36px) saturate(180%);
+      padding: 16px; display: flex; flex-direction: column; gap: 11px; overflow-y: auto;
+      transform: translateX(calc(100% + 22px)); transition: transform 0.34s var(--spring); z-index: 70;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .modal {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -48%) scale(0.95);
+      width: min(460px, 92vw); max-height: 88dvh; overflow-y: auto;
+      border-radius: 24px; background: var(--glass-sheet);
+      border: 1px solid rgba(255, 255, 255, 0.17); padding: 18px;
+      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(36px) saturate(180%); -webkit-backdrop-filter: blur(36px) saturate(180%);
+      opacity: 0; pointer-events: none; transition: all 0.26s var(--spring); z-index: 80;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10); padding-bottom: 9px;
+    }
+    .panel-head h2 { margin: 0; font-size: 0.95rem; font-weight: 600; letter-spacing: -0.02em; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.71rem; font-weight: 500; color: var(--text-secondary); }
+    .field input[type="text"], .field input[type="url"], .field input[type="number"], .field select {
+      width: 100%; height: 35px; padding: 0 10px; border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06); color: var(--text-primary);
+      font-size: 0.78rem; font-family: inherit; outline: none;
+      user-select: text; -webkit-user-select: text;
+    }
+    .field select option { background: #141922; color: #f8fafc; }
+    .field input[type="range"] { width: 100%; accent-color: #cbd5e1; height: 4px; cursor: pointer; }
+
+    .seg-group {
+      display: flex; gap: 4px; padding: 3px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.055); border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .seg-btn {
+      flex: 1; height: 29px; border-radius: 9px; border: none; background: transparent;
+      color: var(--text-secondary); font-size: 0.72rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .seg-btn.active { background: rgba(255, 255, 255, 0.20); color: var(--text-primary); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26); }
+
+    .stepper-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stepper-box {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 6px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .stepper-box button {
+      width: 28px; height: 28px; border-radius: 8px; border: none;
+      background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer;
+    }
+    .stepper-box span { font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .theme-btn {
+      display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px;
+      border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.055); color: var(--text-secondary);
+      font-size: 0.73rem; font-weight: 500; cursor: pointer;
+    }
+    .theme-btn.active { border-color: rgba(255, 255, 255, 0.38); background: rgba(255, 255, 255, 0.15); color: var(--text-primary); }
+    .theme-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 11px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 0.78rem;
+    }
+    .ios-switch {
+      appearance: none; -webkit-appearance: none; position: relative;
+      width: 40px; height: 24px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16); cursor: pointer; flex-shrink: 0;
+    }
+    .ios-switch::after {
+      content: ""; position: absolute; top: 2px; left: 2px;
+      width: 20px; height: 20px; border-radius: 50%; background: #f8fafc;
+      transition: transform 0.24s var(--spring);
+    }
+    .ios-switch:checked { background: rgba(120, 200, 160, 0.72); }
+    .ios-switch:checked::after { transform: translateX(16px); }
+
+    .btn-primary, .btn-secondary, .btn-danger {
+      height: 35px; padding: 0 13px; border-radius: 11px;
+      font-size: 0.78rem; font-weight: 600; font-family: inherit; cursor: pointer;
+    }
+    .btn-primary { background: rgba(248, 250, 252, 0.92); color: #0c0f14; border: none; }
+    .btn-secondary { background: rgba(255, 255, 255, 0.08); color: var(--text-primary); border: 1px solid rgba(255, 255, 255, 0.13); }
+    .btn-danger { background: rgba(217, 130, 130, 0.16); color: #f3bcbc; border: 1px solid rgba(217, 130, 130, 0.32); }
+
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .swatch { width: 24px; height: 24px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.14); cursor: pointer; }
+    .swatch.active { border-color: #fff; transform: scale(1.12); }
+
+    .icon-picker { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+    .icon-opt {
+      display: flex; align-items: center; justify-content: center; height: 33px;
+      border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.055); color: rgba(226, 232, 240, 0.8); cursor: pointer;
+    }
+    .icon-opt.active { border-color: rgba(255, 255, 255, 0.44); background: rgba(255, 255, 255, 0.2); color: #fff; }
+    .icon-opt svg { width: 16px; height: 16px; stroke-width: 1.7; }
+
+    .cal-list { display: flex; flex-direction: column; gap: 8px; }
+    .cal-item {
+      display: flex; gap: 11px; align-items: flex-start; padding: 11px;
+      border-radius: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .cal-time-box {
+      min-width: 58px; text-align: center; padding: 5px 6px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.10); font-size: 0.68rem; font-weight: 600; font-variant-numeric: tabular-nums;
+    }
+    .cal-item-title { font-size: 0.82rem; font-weight: 500; }
+    .cal-item-loc { font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px; }
+
+    .hint { font-size: 0.67rem; color: var(--text-muted); line-height: 1.45; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .divider { border: none; border-top: 1px solid rgba(255, 255, 255, 0.09); margin: 2px 0; }
+
+    @media (max-width: 680px) {
+      .mini-clock, .conn-label, .grid-lock-badge { display: none; }
+    }
+  
+    .gorilla-pills {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1fr;
+      gap: 6px;
+    }
+    .g-pill {
+      height: 32px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      color: rgba(241, 245, 249, 0.90);
+      font-size: 0.72rem;
+      font-weight: 600;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.18s var(--spring), background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    .widget-card.size-tall .g-pill { height: 40px; font-size: 0.78rem; }
+    .g-pill:active { transform: scale(0.93); }
+    .g-pill.play-btn {
+      background: rgba(248, 250, 252, 0.18);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+    .g-pill.active-ch {
+      background: rgba(212, 163, 144, 0.28);
+      border-color: rgba(243, 210, 197, 0.62);
+      color: #fff4ef;
+      box-shadow: 0 0 14px rgba(212, 163, 144, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .g-pill svg { width: 13px; height: 13px; stroke-width: 1.9; flex-shrink: 0; }
+
+  
+    /* Edit Mode delete badge (top-right), drag-to-swap, and + placeholder */
+    .edit-mode .key-badge { display: none; }
+    .edit-mode .tile { touch-action: none; }
+
+    .del-badge {
+      position: absolute;
+      top: 6px; right: 6px;
+      width: 22px; height: 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(217, 130, 130, 0.85);
+      color: #fff;
+      font-size: 0.82rem; font-weight: 700; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 8;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.16s var(--spring), background 0.15s ease;
+    }
+    .del-badge:active { transform: scale(0.86); background: #d96b6b; }
+
+    .tile.dragging {
+      opacity: 0.62;
+      transform: scale(0.96);
+      border-style: solid !important;
+      border-color: rgba(255, 255, 255, 0.82) !important;
+      z-index: 20;
+    }
+    .tile.drop-target {
+      border-style: solid !important;
+      border-color: rgba(158, 197, 240, 0.92) !important;
+      box-shadow: 0 0 0 2.5px rgba(158, 197, 240, 0.45), 0 12px 30px rgba(0, 0, 0, 0.44);
+      transform: scale(1.02);
+    }
+
+    .add-placeholder {
+      border-style: dashed !important;
+      border-color: rgba(255, 255, 255, 0.24) !important;
+      background: rgba(255, 255, 255, 0.03) !important;
+      box-shadow: none !important;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .add-placeholder:hover {
+      background: rgba(255, 255, 255, 0.07) !important;
+      border-color: rgba(255, 255, 255, 0.40) !important;
+    }
+    .add-placeholder svg { width: 22px; height: 22px; opacity: 0.72; }
+    .add-placeholder span { font-size: 0.66rem; font-weight: 500; opacity: 0.78; }
+
+    /* Top bar +추가 button (shown in Edit Mode) */
+    .add-top-btn {
+      display: none;
+      align-items: center; gap: 4px;
+      height: 28px; padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(248, 250, 252, 0.90);
+      color: #0b0e13;
+      font-size: 0.72rem; font-weight: 700; font-family: inherit;
+      cursor: pointer; white-space: nowrap;
+    }
+    .edit-mode .add-top-btn { display: inline-flex; }
+    .add-top-btn:active { transform: scale(0.94); }
+
+    /* Toast with optional undo action */
+    .toast { pointer-events: none; display: inline-flex; align-items: center; gap: 10px; }
+    .toast.interactive { pointer-events: auto; }
+    .toast-undo {
+      padding: 2px 9px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.30);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff; font-size: 0.72rem; font-weight: 700; font-family: inherit;
+      cursor: pointer;
+    }
+    .toast-undo:active { background: rgba(255, 255, 255, 0.28); }
+
+    .eb-btn.danger {
+      background: rgba(217, 130, 130, 0.24);
+      color: #f7c7c7;
+      border: 1px solid rgba(217, 130, 130, 0.38);
+    }
+
+    /* Add Picker Modal */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      max-height: 170px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .preset-card {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      padding: 9px 6px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--text-primary);
+      font-size: 0.68rem; font-weight: 500; font-family: inherit;
+      cursor: pointer; text-align: center;
+      transition: all 0.16s var(--spring);
+    }
+    .preset-card svg { width: 17px; height: 17px; stroke-width: 1.7; opacity: 0.9; }
+    .preset-card.active {
+      border-color: rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+  
+    .gorilla-4ch {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .gorilla-4ch .g-pill {
+      height: 28px;
+      font-size: 0.65rem;
+      padding: 0 3px;
+      border-radius: 9px;
+    }
+    .widget-card.size-tall .gorilla-4ch .g-pill { height: 34px; font-size: 0.72rem; }
+    .widget-media.gorilla-simple {
+      padding: 0;
+      gap: 0;
+      overflow: hidden;
+      justify-content: stretch;
+    }
+    .gorilla-2btn {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      min-height: 0;
+    }
+    .g-big-btn {
+      appearance: none;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 10px 8px;
+      text-align: center;
+      transition: background 0.18s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 64px;
+    }
+    .g-big-btn + .g-big-btn {
+      border-left: 1px solid rgba(255,255,255,0.12);
+    }
+    .g-big-btn:active {
+      background: rgba(255,255,255,0.06);
+      transform: scale(0.96);
+    }
+    .g-big-btn svg {
+      width: 26px;
+      height: 26px;
+      stroke-width: 1.8;
+      color: rgba(255,255,255,0.92);
+      flex-shrink: 0;
+      transition: color 0.2s ease, filter 0.2s ease;
+    }
+    .widget-card.size-tall .g-big-btn svg { width: 30px; height: 30px; }
+    .g-big-btn.power-off svg {
+      color: rgba(255,255,255,0.48);
+    }
+    .g-big-btn.power-on svg {
+      color: #6ee7b7;
+      filter: drop-shadow(0 0 8px rgba(110, 231, 183, 0.48));
+    }
+    .g-big-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      white-space: nowrap;
+      color: rgba(255,255,255,0.92);
+    }
+    .g-state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: rgba(255,255,255,0.48);
+      line-height: 1.1;
+    }
+    .g-state-pill::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.34);
+    }
+    .g-big-btn.power-on .g-state-pill {
+      color: #6ee7b7;
+    }
+    .g-big-btn.power-on .g-state-pill::before {
+      background: #6ee7b7;
+      box-shadow: 0 0 6px rgba(110, 231, 183, 0.75);
+    }
+    .widget-card.size-tall .g-big-label { font-size: 0.86rem; }
+    .g-big-sub {
+      font-size: 0.64rem;
+      font-weight: 600;
+      color: rgba(255,255,255,0.58);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .g-big-btn.ch-active .g-big-sub { color: #dbeafe; }
+    .cal-coord-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .coord-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      height: 30px; padding: 0 6px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(241, 245, 249, 0.88);
+      font-size: 0.66rem; font-weight: 600; font-family: inherit;
+      cursor: pointer; white-space: nowrap;
+    }
+    .coord-btn:active { transform: scale(0.94); background: rgba(255, 255, 255, 0.16); }
+    .coord-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: rgba(148, 163, 184, 0.45); flex-shrink: 0;
+    }
+    .coord-btn.saved .coord-dot {
+      background: #78c8a0;
+      box-shadow: 0 0 6px rgba(120, 200, 160, 0.75);
+    }
+
+  
+    /* Left 2x3 Unified Desk-Dashboard Info Zone */
+    .info-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 15px 16px;
+      gap: 10px;
+      cursor: default;
+    }
+    .info-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .info-divider {
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
+      flex-shrink: 0;
+    }
+    .info-clock-time {
+      font-size: clamp(2.15rem, 4.8vw, 3.35rem);
+      font-weight: 600;
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, 0.96);
+    }
+    .info-clock-sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .info-clock-sec {
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+    .info-weather-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      color: inherit;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+    .info-weather-btn:active { opacity: 0.78; }
+    .info-weather-temp {
+      font-size: clamp(1.65rem, 3.2vw, 2.3rem);
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .info-weather-meta {
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .info-news-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 10px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      cursor: pointer;
+      transition: background 0.16s ease, opacity 0.25s ease;
+    }
+    .info-news-box:active { background: rgba(255, 255, 255, 0.12); }
+    .info-news-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: rgba(158, 197, 240, 0.92);
+    }
+    .info-news-title {
+      font-size: 0.71rem;
+      font-weight: 500;
+      line-height: 1.32;
+      color: rgba(241, 245, 249, 0.92);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 1.88em;
+    }
+    .info-panel.size-1x1 .info-weather-meta,
+    .info-panel.size-1x1 .info-news-box,
+    .info-panel.size-1x1 .info-divider { display: none; }
+    .info-panel.size-wide .info-news-box { display: none; }
+
+  </style>
+</head>
+<body data-theme="charcoal" data-shape="squircle">
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app" id="appRoot">
+    <!-- Compact Floating Top Bar -->
+    <header class="topbar">
+      <div class="top-group">
+        <div class="brand-pill">
+          <span>Stream Deck</span>
+          <span class="mini-clock" id="miniClock">--:--</span>
+        </div>
+        <span class="grid-lock-badge">6 × 3 고정</span>
+        <button class="pill" id="weatherTopBtn" type="button" title="애플 날씨 앱 열기">
+          <span id="topWeatherText">서울 --°</span>
+        </button>
+      </div>
+
+      <div class="top-group">
+        <div class="page-dots" id="pageDots" title="페이지 전환"></div>
+        <div class="pill" style="cursor:default;padding:0 9px" title="PC 서버 연결 상태">
+          <span class="status-dot" id="connDot"></span>
+          <span class="conn-label" id="connLabel">미리보기</span>
+        </div>
+        <button class="add-top-btn" id="addTileTopBtn" type="button">+ 추가</button>
+        <button class="icon-btn" id="editToggleBtn" type="button" title="편집 모드 (타일 크기 · 위치 변경)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" type="button" title="디자인 · 설정">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Locked 6x3 Bento Grid -->
+    <main class="deck-stage">
+      <div class="deck-grid" id="deckGrid"></div>
+    </main>
+  </div>
+
+  <!-- Live Floating Edit Quick Bar (Resize / Move / Edit) -->
+  <div class="edit-bar" id="editBar" aria-label="타일 크기 및 위치 빠른 편집">
+    <span class="eb-title" id="ebTitle">타일 선택</span>
+    <div class="eb-group">
+      <span class="eb-label">가로</span>
+      <button class="eb-btn" id="ebColMinus" type="button">−</button>
+      <span class="eb-label" id="ebColVal">1</span>
+      <button class="eb-btn" id="ebColPlus" type="button">+</button>
+    </div>
+    <div class="eb-group">
+      <span class="eb-label">세로</span>
+      <button class="eb-btn" id="ebRowMinus" type="button">−</button>
+      <span class="eb-label" id="ebRowVal">1</span>
+      <button class="eb-btn" id="ebRowPlus" type="button">+</button>
+    </div>
+    <div class="eb-group">
+      <button class="eb-btn" id="ebMoveLeft" type="button" title="앞으로 이동">◀</button>
+      <button class="eb-btn" id="ebMoveRight" type="button" title="뒤로 이동">▶</button>
+    </div>
+    <button class="eb-btn" id="ebMovePage" type="button" title="다른 페이지로 이동">P이동</button>
+    <button class="eb-btn" id="ebOpenDetail" type="button">상세</button>
+    <button class="eb-btn danger" id="ebDelete" type="button">삭제</button>
+    <button class="eb-btn" id="ebAddNew" type="button">+ 추가</button>
+    <button class="eb-btn primary" id="ebDone" type="button">완료</button>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Backdrop -->
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- Settings Drawer -->
+  <aside class="drawer" id="settingsDrawer" aria-label="디자인 및 설정">
+    <div class="panel-head">
+      <h2>디자인 · 설정</h2>
+      <button class="icon-btn" id="closeSettingsBtn" type="button" aria-label="닫기">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="toggle-row">
+      <span>그리드 구성</span>
+      <span class="grid-lock-badge" style="color:var(--text-primary)">가로 6 × 세로 3 고정 (18칸)</span>
+    </div>
+
+    <div class="field">
+      <label>타일 모양 (Tile Shape)</label>
+      <div class="seg-group" id="shapeSelector">
+        <button class="seg-btn" data-val="squircle" type="button">둥근 사각형</button>
+        <button class="seg-btn" data-val="round" type="button">둥글게</button>
+        <button class="seg-btn" data-val="sharp" type="button">각진 미니멀</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>테마 · 배경 (Theme)</label>
+      <div class="theme-grid" id="themeSelector">
+        <button class="theme-btn" data-val="charcoal" type="button"><span class="theme-dot" style="background:linear-gradient(135deg,#334155,#0f172a)"></span>다크 글래스</button>
+        <button class="theme-btn" data-val="ocean" type="button"><span class="theme-dot" style="background:linear-gradient(135deg,#2274a5,#09192b)"></span>딥 오션</button>
+        <button class="theme-btn" data-val="smoke" type="button"><span class="theme-dot" style="background:linear-gradient(135deg,#987a62,#1f1a17)"></span>웜 스모크</button>
+        <button class="theme-btn" data-val="aurora" type="button"><span class="theme-dot" style="background:linear-gradient(135deg,#4a948a,#5e5399)"></span>오로라</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>글래스 투명도 / 블러: <span id="opacityVal">8.5%</span></label>
+      <input id="opacitySlider" type="range" min="3" max="20" step="0.5" value="8.5">
+    </div>
+
+    <div class="field">
+      <label>아이콘 · 버튼 크기: <span id="scaleVal">100%</span></label>
+      <input id="scaleSlider" type="range" min="70" max="130" step="5" value="100">
+    </div>
+
+    <div class="field">
+      <label>표시 스타일</label>
+      <div class="seg-group" id="displayModeSelector">
+        <button class="seg-btn" data-val="both" type="button">아이콘 + 텍스트</button>
+        <button class="seg-btn" data-val="icon" type="button">큰 아이콘만</button>
+      </div>
+    </div>
+
+    
+    <div class="field">
+      <label>왼쪽 패널 AI 뉴스 표시</label>
+      <div class="seg-group" id="newsModeSelector">
+        <button class="seg-btn" data-val="ko" type="button">한국어 AI 뉴스</button>
+        <button class="seg-btn" data-val="en" type="button">글로벌 영문</button>
+        <button class="seg-btn" data-val="off" type="button">숨기기</button>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <span>편집 모드 (타일 크기 · 위치 자유 변경)</span>
+      <input class="ios-switch" id="editModeDrawerToggle" type="checkbox">
+    </div>
+
+    <hr class="divider">
+
+    <div class="field">
+      <label>고릴라 프로그램 경로 (선택)</label>
+      <input id="gorillaPathInput" type="text" placeholder="C:\...\Gorilla.exe">
+      <div style="display:flex;gap:6px;margin-top:2px">
+        <button class="btn-secondary" id="gorillaDetectBtn" type="button" style="flex:1;height:31px;font-size:0.72rem">자동 찾기</button>
+        <button class="btn-secondary" id="gorillaTestBtn" type="button" style="flex:1;height:31px;font-size:0.72rem">실행 테스트</button>
+      </div>
+      <div class="hint" id="gorillaStatusHint">미설정 시 PC에서 자동 탐색하며, 없으면 웹 플레이어가 열립니다.</div>
+      <div class="cal-coord-grid" id="gorillaCoordGrid">
+        <button class="coord-btn" type="button" data-cal="lovefm"><span class="coord-dot"></span>러브FM 좌표</button>
+        <button class="coord-btn" type="button" data-cal="powerfm"><span class="coord-dot"></span>파워FM 좌표</button>
+        <button class="coord-btn" type="button" data-cal="gorillam"><span class="coord-dot"></span>고릴라M 좌표</button>
+        <button class="coord-btn" type="button" data-cal="pick"><span class="coord-dot"></span>픽 좌표</button>
+        <button class="coord-btn" type="button" data-cal="play"><span class="coord-dot"></span>재생 좌표</button>
+      </div>
+      <div class="hint" style="font-size:0.63rem;margin-top:2px">누르고 3초 안에 PC 고릴라 창의 해당 탭 위에 마우스를 올려두면 자동 저장돼요!</div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="field">
+      <label>에이전트 프로그램 경로 (로컬 앱 전용)</label>
+      <div style="display:flex;gap:5px;align-items:center">
+        <input id="agentChatgptInput" type="text" placeholder="지피티 (.exe / .lnk)" style="flex:1;min-width:0">
+        <button class="btn-secondary app-detect-btn" data-target="chatgpt" data-input="agentChatgptInput" type="button" style="height:31px;padding:0 9px;font-size:0.68rem;flex-shrink:0">자동 찾기</button>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;margin-top:4px">
+        <input id="agentGeminiInput" type="text" placeholder="제미나이 (.exe / .lnk)" style="flex:1;min-width:0">
+        <button class="btn-secondary app-detect-btn" data-target="gemini" data-input="agentGeminiInput" type="button" style="height:31px;padding:0 9px;font-size:0.68rem;flex-shrink:0">자동 찾기</button>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;margin-top:4px">
+        <input id="agentHermesInput" type="text" placeholder="에르메스 에이전트 (.exe / .lnk)" style="flex:1;min-width:0">
+        <button class="btn-secondary app-detect-btn" data-target="hermes" data-input="agentHermesInput" type="button" style="height:31px;padding:0 9px;font-size:0.68rem;flex-shrink:0">자동 찾기</button>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;margin-top:4px">
+        <input id="agentOpenbotInput" type="text" placeholder="오픈봇 (.exe / .lnk)" style="flex:1;min-width:0">
+        <button class="btn-secondary app-detect-btn" data-target="openbot" data-input="agentOpenbotInput" type="button" style="height:31px;padding:0 9px;font-size:0.68rem;flex-shrink:0">자동 찾기</button>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;margin-top:6px">
+        <input id="whalePathInput" type="text" placeholder="네이버 웨일 whale.exe" style="flex:1;min-width:0">
+        <button class="btn-secondary app-detect-btn" data-target="whale" data-input="whalePathInput" type="button" style="height:31px;padding:0 9px;font-size:0.68rem;flex-shrink:0">자동 찾기</button>
+      </div>
+      <div class="hint" style="font-size:0.63rem;margin-top:2px">웹사이트를 열지 않고 PC에 설치된 앱을 실행하거나 이미 열린 창을 앞으로 가져옵니다.</div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="field">
+      <label>날씨 도시 이름</label>
+      <input id="weatherCityInput" type="text" placeholder="서울">
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label>위도 (Lat)</label>
+        <input id="weatherLatInput" type="number" step="0.0001" placeholder="37.5665">
+      </div>
+      <div class="field">
+        <label>경도 (Lon)</label>
+        <input id="weatherLonInput" type="number" step="0.0001" placeholder="126.9780">
+      </div>
+    </div>
+    <div class="field">
+      <label>Google 캘린더 비공개 iCal URL (선택)</label>
+      <input id="icalUrlInput" type="url" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics">
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn-primary" id="saveServerCfgBtn" type="button" style="flex:1">설정 저장</button>
+      <button class="btn-danger" id="resetLayoutBtn" type="button">기본 6×3 복원</button>
+    </div>
+
+    <div class="hint" style="margin-top:auto">
+      편집 모드에서 타일을 탭하면 하단 빠른 편집 바에서 가로(1–6칸)·세로(1–3줄) 크기와 순서를 실시간으로 바꿀 수 있습니다.
+    </div>
+  </aside>
+
+  <!-- Detailed Tile Edit Modal -->
+  <section class="modal" id="editModal" aria-label="타일 상세 편집">
+    <div class="panel-head">
+      <h2 id="editModalTitle">타일 상세 편집</h2>
+      <button class="icon-btn" id="closeEditModalBtn" type="button" aria-label="닫기">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="stepper-row">
+      <div class="field">
+        <label>가로 크기 (1–6칸)</label>
+        <div class="stepper-box">
+          <button id="mColMinus" type="button">−</button>
+          <span id="mColVal">1칸</span>
+          <button id="mColPlus" type="button">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>세로 크기 (1–3줄)</label>
+        <div class="stepper-box">
+          <button id="mRowMinus" type="button">−</button>
+          <span id="mRowVal">1줄</span>
+          <button id="mRowPlus" type="button">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label>버튼 / 위젯 이름</label>
+        <input id="editTitle" type="text" maxlength="20" placeholder="예: SBS 고릴라">
+      </div>
+      <div class="field" id="editBadgeWrap">
+        <label>우측 배지 (선택)</label>
+        <input id="editBadge" type="text" maxlength="5" placeholder="PC / iOS">
+      </div>
+    </div>
+
+    <div class="field" id="editActionTypeWrap">
+      <label>동작 유형</label>
+      <select id="editType">
+        <option value="pc">PC 명령 (Windows 서버)</option>
+        <option value="shortcut">iPhone 단축어 (Shortcuts)</option>
+        <option value="url">URL / 앱 스킴 (weather://, https://)</option>
+      </select>
+    </div>
+
+    <div class="field" id="editPcActionWrap">
+      <label>PC 명령 선택</label>
+      <select id="editPcAction">
+        <option value="gorilla">SBS 고릴라 실행</option>
+        <option value="media_play_pause">미디어 재생 / 일시정지</option>
+        <option value="media_prev">이전 곡</option>
+        <option value="media_next">다음 곡</option>
+        <option value="media_stop">재생 정지</option>
+        <option value="vol_down">볼륨 내림</option>
+        <option value="vol_up">볼륨 올림</option>
+        <option value="vol_mute">음소거 전환</option>
+        <option value="screenshot">화면 캡처 (Win+Shift+S)</option>
+        <option value="show_desktop">바탕화면 보기 (Win+D)</option>
+        <option value="task_view">작업 보기 (Win+Tab)</option>
+        <option value="alt_tab">창 전환 (Alt+Tab)</option>
+        <option value="lock_pc">PC 화면 잠금</option>
+        <option value="explorer">파일 탐색기</option>
+        <option value="chrome">Chrome 브라우저</option>
+        <option value="calculator">계산기</option>
+        <option value="notepad">메모장</option>
+        <option value="taskmgr">작업 관리자</option>
+        <option value="settings">Windows 설정</option>
+      </select>
+    </div>
+
+    <div class="field" id="editCustomValWrap" style="display:none">
+      <label id="editCustomValLabel">단축어 이름</label>
+      <input id="editCustomVal" type="text" placeholder="예: 타이머">
+      <div class="hint">iPhone 단축어 앱에 등록된 정확한 이름을 입력하세요.</div>
+    </div>
+
+    <div class="field">
+      <label>액센트 컬러</label>
+      <div class="swatch-row" id="swatchRow"></div>
+    </div>
+
+    <div class="field" id="editIconWrap">
+      <label>아이콘</label>
+      <div class="icon-picker" id="iconPicker"></div>
+    </div>
+
+    <div class="field">
+      <label>페이지 이동</label>
+      <div class="seg-group" id="editPageSelector">
+        <button class="seg-btn" data-val="0" type="button">페이지 1</button>
+        <button class="seg-btn" data-val="1" type="button">페이지 2</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:4px">
+      <button class="btn-danger" id="modalDeleteBtn" type="button">삭제</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn-secondary" id="cancelEditBtn" type="button">취소</button>
+      <button class="btn-primary" id="saveEditBtn" type="button">적용</button>
+      </div>
+    </div>
+  </section>
+
+  
+  <!-- Add Tile / Widget Picker Modal -->
+  <section class="modal" id="addModal" aria-label="새 타일 또는 위젯 추가">
+    <div class="panel-head">
+      <h2>타일 · 위젯 추가</h2>
+      <button class="icon-btn" id="closeAddModalBtn" type="button" aria-label="닫기">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="seg-group" id="addCatTabs">
+      <button class="seg-btn active" data-cat="widget" type="button">라이브 위젯</button>
+      <button class="seg-btn" data-cat="pc" type="button">PC 컨트롤</button>
+      <button class="seg-btn" data-cat="ios" type="button">아이폰 단축어</button>
+    </div>
+
+    <div class="preset-grid" id="addPresetGrid"></div>
+
+    <div class="stepper-row">
+      <div class="field">
+        <label>초기 가로 (1–6칸)</label>
+        <div class="stepper-box">
+          <button id="aColMinus" type="button">−</button>
+          <span id="aColVal">1칸</span>
+          <button id="aColPlus" type="button">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>초기 세로 (1–3줄)</label>
+        <div class="stepper-box">
+          <button id="aRowMinus" type="button">−</button>
+          <span id="aRowVal">1줄</span>
+          <button id="aRowPlus" type="button">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="field">
+        <label>표시 이름</label>
+        <input id="addTitleInput" type="text" maxlength="20" placeholder="타일 이름">
+      </div>
+      <div class="field" id="addCustomValWrap" style="display:none">
+        <label id="addCustomValLabel">단축어 이름 / URL</label>
+        <input id="addCustomValInput" type="text" placeholder="예: 퇴근 루틴">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>액센트 컬러</label>
+      <div class="swatch-row" id="addSwatchRow"></div>
+    </div>
+
+    <div class="field" id="addIconWrap">
+      <label>아이콘</label>
+      <div class="icon-picker" id="addIconPicker"></div>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:2px">
+      <button class="btn-secondary" id="cancelAddBtn" type="button">취소</button>
+      <button class="btn-primary" id="confirmAddBtn" type="button">현재 페이지에 추가</button>
+    </div>
+  </section>
+
+  <!-- Calendar Modal -->
+  <section class="modal" id="calendarModal" aria-label="일정 목록">
+    <div class="panel-head">
+      <h2>오늘 및 다가오는 일정</h2>
+      <button class="icon-btn" id="closeCalendarModalBtn" type="button" aria-label="닫기">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="cal-list" id="calendarList"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <span class="hint" id="calendarFooterHint">Google 캘린더 iCal 주소 연동 시 자동 동기화됩니다.</span>
+      <button class="btn-secondary" id="refreshCalBtn" type="button">새로고침</button>
+    </div>
+  </section>
+
+  <script>
+    const ICONS = {
+      radio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 18.8a9.5 9.5 0 0 1 0-13.6"/><path d="M8.1 15.9a5.5 5.5 0 0 1 0-7.8"/><circle cx="12" cy="12" r="1.75"/><path d="M15.9 8.1a5.5 5.5 0 0 1 0 7.8"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>',
+      playPause: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5.5v13l9-6.5z"/><line x1="17.5" y1="6" x2="17.5" y2="18"/><line x1="20.5" y1="6" x2="20.5" y2="18"/></svg>',
+      prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 5.5v13L9 12z"/><line x1="6" y1="6" x2="6" y2="18"/></svg>',
+      next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 5.5v13L15 12z"/><line x1="18" y1="6" x2="18" y2="18"/></svg>',
+      volDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6L6.8 9.5H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h2.8L11 18V6z"/><path d="M15.2 9.2a4.2 4.2 0 0 1 0 5.6"/></svg>',
+      volUp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6L6.8 9.5H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h2.8L11 18V6z"/><path d="M15 9.2a4.2 4.2 0 0 1 0 5.6"/><path d="M18 6.4a8.2 8.2 0 0 1 0 11.2"/></svg>',
+      mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6L6.8 9.5H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h2.8L11 18V6z"/><line x1="16" y1="9.5" x2="21" y2="14.5"/><line x1="21" y1="9.5" x2="16" y2="14.5"/></svg>',
+      camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5A2.5 2.5 0 0 1 6.5 7h1.8l1.2-1.8a1.5 1.5 0 0 1 1.2-.7h2.6a1.5 1.5 0 0 1 1.2.7L15.7 7h1.8A2.5 2.5 0 0 1 20 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="13" r="3.2"/></svg>',
+      lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.8"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>',
+      folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2.5 2.5 0 0 1 2.5-2.5h3.2l2 2h6.8a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-12a2.5 2.5 0 0 1-2.5-2.5z"/></svg>',
+      globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.8" ry="8.5"/><line x1="3.5" y1="12" x2="20.5" y2="12"/></svg>',
+      calc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><line x1="8.5" y1="7.5" x2="15.5" y2="7.5"/><circle cx="9" cy="12" r="0.6" fill="currentColor"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/><circle cx="15" cy="12" r="0.6" fill="currentColor"/><circle cx="9" cy="16" r="0.6" fill="currentColor"/><circle cx="12" cy="16" r="0.6" fill="currentColor"/><circle cx="15" cy="16" r="0.6" fill="currentColor"/></svg>',
+      sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.8"/><line x1="12" y1="3.2" x2="12" y2="5.4"/><line x1="12" y1="18.6" x2="12" y2="20.8"/><line x1="3.2" y1="12" x2="5.4" y2="12"/><line x1="18.6" y1="12" x2="20.8" y2="12"/><line x1="5.8" y1="5.8" x2="7.4" y2="7.4"/><line x1="16.6" y1="16.6" x2="18.2" y2="18.2"/><line x1="18.2" y1="5.8" x2="16.6" y2="7.4"/><line x1="7.4" y1="16.6" x2="5.8" y2="18.2"/></svg>',
+      timer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="3" x2="14" y2="3"/><circle cx="12" cy="13.5" r="7.5"/><polyline points="12 9.5 12 13.5 14.8 15.2"/></svg>',
+      kakao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4C6.8 4 3 7.2 3 11.1c0 2.5 1.6 4.7 4.1 6l-.9 3.2c-.1.3.2.5.5.3l3.6-2.4c.5.1 1.1.1 1.7.1 5.2 0 9-3.2 9-7.2S17.2 4 12 4z"/></svg>',
+      power: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M18.36 6.64a9 9 0 1 1-12.72 0"/></svg>',
+      switchCh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 2 21 6 17 10"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><polyline points="7 22 3 18 7 14"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>',
+      chatgpt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.2v9.6M7.8 9.6l8.4 4.8M16.2 9.6l-8.4 4.8"/></svg>',
+      gemini: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.6 4.7 4.3 8.4 9 9-4.7.6-8.4 4.3-9 9-.6-4.7-4.3-8.4-9-9 4.7-.6 8.4-4.3 9-9z"/></svg>',
+      hermes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l7-7 4 4 7-9"/><path d="M16 5h5v5"/><path d="M3 12c2.5-2.5 6-2.5 8.5 0"/></svg>',
+      openbot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><line x1="12" y1="3" x2="12" y2="7"/><circle cx="12" cy="2.5" r="0.8" fill="currentColor"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/></svg>',
+      flashlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v3.2a3.5 3.5 0 0 1-1.4 2.8v10a2 2 0 0 1-2 2h-1.2a2 2 0 0 1-2-2V9A3.5 3.5 0 0 1 8 6.2z"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="12" y1="12" x2="12" y2="13.5"/></svg>',
+      moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8.2 8.2 0 1 0 10.5 10.5z"/></svg>',
+      desktop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="17" x2="12" y2="20"/></svg>',
+      layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 4 3.5 8.5 12 13 20.5 8.5 12 4"/><polyline points="3.5 12.5 12 17 20.5 12.5"/><polyline points="3.5 16.5 12 21 20.5 16.5"/></svg>',
+      note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7.5a2.5 2.5 0 0 0-2.5 2.5v12a2.5 2.5 0 0 0 2.5 2.5h9a2.5 2.5 0 0 0 2.5-2.5V8.5z"/><polyline points="14 3.5 14 8.5 19 8.5"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="16.5" x2="13" y2="16.5"/></svg>',
+      gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+      cpu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><line x1="9.5" y1="3" x2="9.5" y2="6"/><line x1="14.5" y1="3" x2="14.5" y2="6"/><line x1="9.5" y1="18" x2="9.5" y2="21"/><line x1="14.5" y1="18" x2="14.5" y2="21"/><line x1="3" y1="9.5" x2="6" y2="9.5"/><line x1="3" y1="14.5" x2="6" y2="14.5"/><line x1="18" y1="9.5" x2="21" y2="9.5"/><line x1="18" y1="14.5" x2="21" y2="14.5"/></svg>',
+      music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 17V6l9-2v11"/><circle cx="7" cy="17" r="2.5"/><circle cx="16" cy="15" r="2.5"/></svg>',
+      bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 3 4.5 13.5 11.5 13.5 10.5 21 19.5 10.5 12.5 10.5 13 3"/></svg>',
+      star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.2l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/></svg>',
+      cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 18h10.4a3.8 3.8 0 0 0 .6-7.5A5.4 5.4 0 0 0 7.4 9a3.9 3.9 0 0 0-.6 9z"/></svg>',
+      rain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 15.5h10.4a3.6 3.6 0 0 0 .6-7.1 5.2 5.2 0 0 0-10-1.3 3.7 3.7 0 0 0-1 8.4z"/><line x1="9" y1="18.5" x2="8" y2="21"/><line x1="13" y1="18.5" x2="12" y2="21"/><line x1="17" y1="18.5" x2="16" y2="21"/></svg>',
+      snow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 15.5h10.4a3.6 3.6 0 0 0 .6-7.1 5.2 5.2 0 0 0-10-1.3 3.7 3.7 0 0 0-1 8.4z"/><circle cx="9" cy="19.5" r="0.8" fill="currentColor"/><circle cx="13" cy="20.5" r="0.8" fill="currentColor"/><circle cx="17" cy="19.5" r="0.8" fill="currentColor"/></svg>',
+    };
+
+    const SWATCHES = [
+      "#e2e8f0", "#cbd5e1", "#9ec5f0", "#8faed4", "#9ca8d8",
+      "#b5a6d4", "#78c8a0", "#88bfb4", "#d8b982", "#d4a390",
+      "#d98282", "#94a3b8"
+    ];
+
+    // Exact 6x3 = 18 cells per page, balanced with zero orphans:
+    // Page 1:
+    //   Row 1: Clock (2x1) + Weather (2x1) + Calendar (2x2 tall)
+    //   Row 2: Gorilla Media (2x1) + PC 잠금 (1x1) + 음소거 (1x1)
+    //   Row 3: 캡처 (1x1) + 탐색기 (1x1) + 크롬 (1x1) + 계산기 (1x1) + 타이머 (1x1) + 손전등 (1x1)
+    const DEFAULT_ITEMS = [
+      // Page 1 (exact 6x3 = 18 cells):
+      // Left 2x3 Desk Info Zone (6 cells) + Right 4x3 Control Zone (12 cells)
+      { id: "w_info",    kind: "widget", widget: "info_panel", page: 0, colSpan: 2, rowSpan: 3, title: "데스크 정보", color: "#9ec5f0" },
+
+      { id: "w_media",   kind: "widget", widget: "media",      page: 0, colSpan: 2, rowSpan: 1, title: "SBS 고릴라", color: "#d4a390" },
+      { id: "w_cal",     kind: "widget", widget: "calendar",   page: 0, colSpan: 2, rowSpan: 1, title: "오늘 일정",  color: "#9ec5f0" },
+
+      { id: "b_vdown",   kind: "action", page: 0, colSpan: 1, rowSpan: 1, title: "볼륨 작게",   sub: "소리 줄이기",    badge: "PC",  icon: "volDown",    color: "#9ec5f0", type: "pc", value: "vol_down" },
+      { id: "b_vup",     kind: "action", page: 0, colSpan: 1, rowSpan: 1, title: "볼륨 크게",   sub: "소리 키우기",    badge: "PC",  icon: "volUp",      color: "#9ec5f0", type: "pc", value: "vol_up" },
+      { id: "b_mute",    kind: "action", page: 0, colSpan: 1, rowSpan: 1, title: "음소거",      sub: "소리 끄기/켜기", badge: "PC",  icon: "mute",       color: "#d8b982", type: "pc", value: "vol_mute" },
+      { id: "b_lock",    kind: "action", page: 0, colSpan: 1, rowSpan: 1, title: "PC 잠금",     sub: "Windows 잠금",   badge: "PC",  icon: "lock",       color: "#d98282", type: "pc", value: "lock_pc" },
+
+      { id: "b_shot",    kind: "action", page: 0, colSpan: 1, rowSpan: 1, title: "화면 캡처",   sub: "Win+Shift+S",    badge: "PC",  icon: "camera",     color: "#b5a6d4", type: "pc", value: "screenshot" },
+      { id: "b_exp",     kind: "action", page: 0, colSpan: 1, rowSpan: 1, title: "탐색기",      sub: "파일 열기",      badge: "PC",  icon: "folder",     color: "#d8b982", type: "pc", value: "explorer" },
+      { id: "b_whale",   kind: "action", page: 0, colSpan: 1, rowSpan: 1, title: "웨일",        sub: "네이버 웨일",    badge: "PC",  icon: "globe",      color: "#88bfb4", type: "pc", value: "open_whale" },
+      { id: "b_kakao",   kind: "action", page: 0, colSpan: 1, rowSpan: 1, title: "카카오톡",    sub: "메신저 열기",    badge: "PC",  icon: "kakao",      color: "#e5d38a", type: "pc",       value: "open_kakaotalk" },
+
+      // Page 2 (exact 6x3 = 18 cells) — Row 1 features 4 AI Agent switchers
+      { id: "b_gpt",     kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "지피티",      sub: "ChatGPT",        badge: "AI",  icon: "chatgpt",    color: "#88bfb4", type: "pc", value: "agent_chatgpt" },
+      { id: "b_gemini",  kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "제미나이",    sub: "Gemini",         badge: "AI",  icon: "gemini",     color: "#9ec5f0", type: "pc", value: "agent_gemini" },
+      { id: "b_hermes",  kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "에르메스",    sub: "Hermes Agent",   badge: "AI",  icon: "hermes",     color: "#d4a390", type: "pc", value: "agent_hermes" },
+      { id: "b_openbot", kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "오픈봇",      sub: "OpenBot",        badge: "AI",  icon: "openbot",    color: "#b5a6d4", type: "pc", value: "agent_openbot" },
+      { id: "b_flash",   kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "손전등",      sub: "iPhone 단축어",  badge: "iOS", icon: "flashlight", color: "#e2e8f0", type: "shortcut", value: "손전등" },
+      { id: "b_focus",   kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "집중 모드",   sub: "iPhone 단축어",  badge: "iOS", icon: "moon",       color: "#9ca8d8", type: "shortcut", value: "집중 모드" },
+
+      { id: "b_applew",  kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "애플 날씨",   sub: "weather://",     badge: "iOS", icon: "sun",        color: "#9ec5f0", type: "url", value: "weather://" },
+      { id: "b_calc",    kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "계산기",      sub: "Windows 앱",     badge: "PC",  icon: "calc",       color: "#94a3b8", type: "pc", value: "calculator" },
+      { id: "b_desk",    kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "바탕화면",    sub: "Win+D",          badge: "PC",  icon: "desktop",    color: "#9ec5f0", type: "pc", value: "show_desktop" },
+      { id: "b_tview",   kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "작업 보기",   sub: "Win+Tab",        badge: "PC",  icon: "layers",     color: "#b5a6d4", type: "pc", value: "task_view" },
+      { id: "b_alttab",  kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "창 전환",     sub: "Alt+Tab",        badge: "PC",  icon: "bolt",       color: "#88bfb4", type: "pc", value: "alt_tab" },
+      { id: "b_note",    kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "메모장",      sub: "빠른 메모",      badge: "PC",  icon: "note",       color: "#cbd5e1", type: "pc", value: "notepad" },
+
+      { id: "b_tmgr",    kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "작업 관리자", sub: "성능 확인",      badge: "PC",  icon: "cpu",        color: "#d4a390", type: "pc", value: "taskmgr" },
+      { id: "b_set",     kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "설정",        sub: "Windows",        badge: "PC",  icon: "gear",       color: "#94a3b8", type: "pc", value: "settings" },
+      { id: "b_prev",    kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "이전 곡",     sub: "미디어",         badge: "PC",  icon: "prev",       color: "#9ec5f0", type: "pc", value: "media_prev" },
+      { id: "b_next",    kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "다음 곡",     sub: "미디어",         badge: "PC",  icon: "next",       color: "#9ec5f0", type: "pc", value: "media_next" },
+      { id: "b_stop",    kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "재생 정지",   sub: "미디어",         badge: "PC",  icon: "music",      color: "#d98282", type: "pc", value: "media_stop" },
+      { id: "b_mplay",   kind: "action", page: 1, colSpan: 1, rowSpan: 1, title: "미디어 재생", sub: "PC 공용키",      badge: "PC",  icon: "playPause",  color: "#78c8a0", type: "pc", value: "media_play_pause" },
+    ];
+
+    const STORAGE_KEY = "stream_deck_desk6x3_v9";
+    const DEFAULT_STATE = {
+      scale: 100,
+      shape: "squircle",
+      theme: "charcoal",
+      glassOpacity: 8.5,
+      displayMode: "both",
+      gorillaChannel: "",
+      gorillaRunning: false,
+      newsMode: "ko", // ko | en | off
+      page: 0,
+      weather: { city: "서울", lat: 37.5665, lon: 126.9780, timezone: "Asia/Seoul" },
+      items: DEFAULT_ITEMS,
+    };
+
+    let state = loadState();
+    let serverConnected = false;
+    let editMode = false;
+    let selectedEditId = null;
+    let editingItemId = null;
+    let modalPage = 0;
+    let lastDeleted = null;
+    let dragState = null;
+
+    const ADD_PRESETS = {
+      widget: [
+        { key: "w_info",    title: "데스크 정보 패널", kind: "widget", widget: "info_panel", icon: "layers", colSpan: 2, rowSpan: 3, color: "#9ec5f0" },
+        { key: "w_clock",   title: "시계 & 날짜",   kind: "widget", widget: "clock",    icon: "timer",  colSpan: 2, rowSpan: 1, color: "#e2e8f0" },
+        { key: "w_weather", title: "실시간 날씨",   kind: "widget", widget: "weather",  icon: "sun",    colSpan: 2, rowSpan: 1, color: "#9ec5f0" },
+        { key: "w_cal",     title: "오늘 캘린더",   kind: "widget", widget: "calendar", icon: "note",   colSpan: 2, rowSpan: 2, color: "#9ec5f0" },
+        { key: "w_media",   title: "SBS 고릴라",    kind: "widget", widget: "media",    icon: "radio",  colSpan: 2, rowSpan: 1, color: "#d4a390" },
+      ],
+      pc: [
+        { key: "p_gpt",     title: "지피티",          sub: "ChatGPT",      badge: "AI", icon: "chatgpt", colSpan: 1, rowSpan: 1, color: "#88bfb4", type: "pc", value: "agent_chatgpt" },
+        { key: "p_gemini",  title: "제미나이",        sub: "Gemini",       badge: "AI", icon: "gemini",  colSpan: 1, rowSpan: 1, color: "#9ec5f0", type: "pc", value: "agent_gemini" },
+        { key: "p_hermes",  title: "에르메스 에이전트", sub: "Hermes Agent", badge: "AI", icon: "hermes",  colSpan: 1, rowSpan: 1, color: "#d4a390", type: "pc", value: "agent_hermes" },
+        { key: "p_openbot", title: "오픈봇",          sub: "OpenBot",      badge: "AI", icon: "openbot", colSpan: 1, rowSpan: 1, color: "#b5a6d4", type: "pc", value: "agent_openbot" },
+        { key: "p_mute",   title: "음소거",      sub: "소리 토글",    badge: "PC", icon: "mute",      colSpan: 1, rowSpan: 1, color: "#d8b982", type: "pc", value: "vol_mute" },
+        { key: "p_vdown",  title: "볼륨 작게",   sub: "소리 줄이기",  badge: "PC", icon: "volDown",   colSpan: 1, rowSpan: 1, color: "#9ec5f0", type: "pc", value: "vol_down" },
+        { key: "p_vup",    title: "볼륨 크게",   sub: "소리 키우기",  badge: "PC", icon: "volUp",     colSpan: 1, rowSpan: 1, color: "#9ec5f0", type: "pc", value: "vol_up" },
+        { key: "p_play",   title: "재생/정지",   sub: "미디어 키",    badge: "PC", icon: "playPause", colSpan: 1, rowSpan: 1, color: "#78c8a0", type: "pc", value: "media_play_pause" },
+        { key: "p_prev",   title: "이전 곡",     sub: "미디어",       badge: "PC", icon: "prev",      colSpan: 1, rowSpan: 1, color: "#9ec5f0", type: "pc", value: "media_prev" },
+        { key: "p_next",   title: "다음 곡",     sub: "미디어",       badge: "PC", icon: "next",      colSpan: 1, rowSpan: 1, color: "#9ec5f0", type: "pc", value: "media_next" },
+        { key: "p_shot",   title: "화면 캡처",   sub: "Win+Shift+S",  badge: "PC", icon: "camera",    colSpan: 1, rowSpan: 1, color: "#b5a6d4", type: "pc", value: "screenshot" },
+        { key: "p_lock",   title: "PC 잠금",     sub: "Windows 잠금", badge: "PC", icon: "lock",      colSpan: 1, rowSpan: 1, color: "#d98282", type: "pc", value: "lock_pc" },
+        { key: "p_exp",    title: "탐색기",      sub: "파일 열기",    badge: "PC", icon: "folder",    colSpan: 1, rowSpan: 1, color: "#d8b982", type: "pc", value: "explorer" },
+        { key: "p_whale",  title: "웨일",        sub: "네이버 웨일",  badge: "PC", icon: "globe",     colSpan: 1, rowSpan: 1, color: "#88bfb4", type: "pc", value: "open_whale" },
+        { key: "p_kakao",  title: "카카오톡",    sub: "메신저 열기",  badge: "PC", icon: "kakao",     colSpan: 1, rowSpan: 1, color: "#e5d38a", type: "pc", value: "open_kakaotalk" },
+        { key: "p_calc",   title: "계산기",      sub: "Windows 앱",   badge: "PC", icon: "calc",      colSpan: 1, rowSpan: 1, color: "#94a3b8", type: "pc", value: "calculator" },
+        { key: "p_desk",   title: "바탕화면",    sub: "Win+D",        badge: "PC", icon: "desktop",   colSpan: 1, rowSpan: 1, color: "#9ec5f0", type: "pc", value: "show_desktop" },
+        { key: "p_url",    title: "커스텀 URL",  sub: "웹 열기",      badge: "WEB", icon: "bolt",     colSpan: 1, rowSpan: 1, color: "#cbd5e1", type: "url", value: "https://" },
+      ],
+      ios: [
+        { key: "i_weather", title: "애플 날씨",    sub: "weather://",     badge: "iOS", icon: "sun",        colSpan: 1, rowSpan: 1, color: "#9ec5f0", type: "url",      value: "weather://" },
+        { key: "i_timer",   title: "타이머/알람",  sub: "iPhone 단축어",  badge: "iOS", icon: "timer",      colSpan: 1, rowSpan: 1, color: "#d4a390", type: "shortcut", value: "타이머" },
+        { key: "i_flash",   title: "손전등",       sub: "iPhone 단축어",  badge: "iOS", icon: "flashlight", colSpan: 1, rowSpan: 1, color: "#e2e8f0", type: "shortcut", value: "손전등" },
+        { key: "i_focus",   title: "집중 모드",    sub: "iPhone 단축어",  badge: "iOS", icon: "moon",       colSpan: 1, rowSpan: 1, color: "#9ca8d8", type: "shortcut", value: "집중 모드" },
+        { key: "i_custom",  title: "직접 입력",    sub: "Shortcuts 이름", badge: "iOS", icon: "star",       colSpan: 1, rowSpan: 1, color: "#b5a6d4", type: "shortcut", value: "" },
+      ],
+    };
+    let addCat = "widget";
+    let addSelectedPreset = ADD_PRESETS.widget[0];
+    let addColSpan = 2;
+    let addRowSpan = 1;
+    let addColor = "#e2e8f0";
+    let addIcon = "star";
+    let selectedColor = SWATCHES[2];
+    let selectedIcon = "star";
+    let modalColSpan = 1;
+    let modalRowSpan = 1;
+    let calendarEvents = [];
+    let aiNewsItems = [
+      { title: "PC 서버 연결 시 최신 AI 뉴스가 여기 표시돼요", source: "AI NEWS", link: "https://news.google.com" },
+    ];
+    let aiNewsIdx = 0;
+    let weatherState = { temp: "--", feels: "--", max: "--", min: "--", desc: "날씨 불러오는 중", code: 1 };
+    let toastTimer = null;
+
+    function clamp(n, min, max) { return Math.max(min, Math.min(max, Number(n) || min)); }
+
+    function normalizeItem(it) {
+      return { ...it, colSpan: clamp(it.colSpan ?? 1, 1, 6), rowSpan: clamp(it.rowSpan ?? 1, 1, 3) };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        const items = Array.isArray(parsed.items) && parsed.items.length
+          ? parsed.items.map(normalizeItem)
+          : structuredClone(DEFAULT_ITEMS);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          weather: { ...DEFAULT_STATE.weather, ...(parsed.weather || {}) },
+          items,
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function showToast(msg, variant = "", undoFn = null, duration = 2200) {
+      const el = document.getElementById("toast");
+      el.innerHTML = "";
+      const txt = document.createElement("span");
+      txt.textContent = msg;
+      el.appendChild(txt);
+      if (typeof undoFn === "function") {
+        const ub = document.createElement("button");
+        ub.type = "button";
+        ub.className = "toast-undo";
+        ub.textContent = "되돌리기";
+        ub.addEventListener("click", () => {
+          el.className = "toast";
+          clearTimeout(toastTimer);
+          undoFn();
+        });
+        el.appendChild(ub);
+      }
+      el.className = "toast show" + (variant ? " " + variant : "") + (undoFn ? " interactive" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.className = "toast", duration);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function sizeClass(c, r) {
+      const classes = [];
+      if (c === 1 && r === 1) classes.push("size-1x1");
+      if (c >= 2 && r === 1) classes.push("size-wide");
+      if (r >= 2) classes.push("size-tall");
+      if (c >= 3 || (c >= 2 && r >= 2)) classes.push("size-xl");
+      return classes.join(" ");
+    }
+
+    function applyAppearance() {
+      document.body.dataset.theme = state.theme;
+      document.body.dataset.shape = state.shape;
+      const root = document.documentElement;
+      root.style.setProperty("--btn-scale", (state.scale / 100).toFixed(2));
+      root.style.setProperty("--glass-opacity", (state.glassOpacity / 100).toFixed(3));
+      root.style.setProperty("--glass-blur", `${Math.round(14 + (state.glassOpacity / 20) * 20)}px`);
+      const appRoot = document.getElementById("appRoot");
+      appRoot.classList.toggle("display-icon", state.displayMode === "icon");
+      appRoot.classList.toggle("edit-mode", editMode);
+      document.getElementById("editToggleBtn").classList.toggle("active", editMode);
+      document.getElementById("editModeDrawerToggle").checked = editMode;
+      syncEditBar();
+    }
+
+    function syncEditBar() {
+      const bar = document.getElementById("editBar");
+      const item = editMode ? state.items.find((it) => it.id === selectedEditId) : null;
+      if (!editMode || !item) {
+        bar.classList.remove("open");
+        return;
+      }
+      document.getElementById("ebTitle").textContent = item.title || "타일";
+      document.getElementById("ebColVal").textContent = `${item.colSpan}칸`;
+      document.getElementById("ebRowVal").textContent = `${item.rowSpan}줄`;
+      bar.classList.add("open");
+    }
+
+    function wmoInfo(code) {
+      if (code === 0) return { desc: "맑음", svg: ICONS.sun };
+      if (code <= 2) return { desc: "구름 조금", svg: ICONS.cloud };
+      if (code === 3) return { desc: "흐림", svg: ICONS.cloud };
+      if (code <= 48) return { desc: "안개", svg: ICONS.cloud };
+      if (code <= 67 || (code >= 80 && code <= 82)) return { desc: "비", svg: ICONS.rain };
+      if (code <= 77 || code <= 86) return { desc: "눈", svg: ICONS.snow };
+      return { desc: "뇌우", svg: ICONS.bolt };
+    }
+
+    function renderGrid() {
+      applyAppearance();
+      const totalPages = Math.max(2, ...state.items.map((it) => (it.page || 0) + 1));
+      if (state.page >= totalPages) state.page = 0;
+
+      const dots = document.getElementById("pageDots");
+      dots.innerHTML = "";
+      for (let i = 0; i < totalPages; i++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "page-dot" + (i === state.page ? " active" : "");
+        b.textContent = String(i + 1);
+        b.addEventListener("click", () => {
+          state.page = i;
+          selectedEditId = null;
+          saveState();
+          renderGrid();
+        });
+        dots.appendChild(b);
+      }
+
+      const grid = document.getElementById("deckGrid");
+      grid.innerHTML = "";
+
+      const pageItems = state.items.filter((it) => (it.page || 0) === state.page);
+      let usedCells = 0;
+      pageItems.forEach((item) => {
+        const el = item.kind === "widget" ? buildWidgetEl(item) : buildActionEl(item);
+        const cs = clamp(item.colSpan, 1, 6);
+        const rs = clamp(item.rowSpan, 1, 3);
+        usedCells += cs * rs;
+        el.dataset.id = item.id;
+        el.style.gridColumn = `span ${cs}`;
+        el.style.gridRow = `span ${rs}`;
+        if (editMode) {
+          if (item.id === selectedEditId) el.classList.add("selected-edit");
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "del-badge";
+          del.textContent = "×";
+          del.title = "타일 삭제";
+          del.addEventListener("pointerdown", (e) => e.stopPropagation());
+          del.addEventListener("click", (e) => {
+            e.stopPropagation();
+            deleteItemById(item.id);
+          });
+          el.appendChild(del);
+          attachDragSwap(el, item.id);
+        }
+        grid.appendChild(el);
+      });
+
+      // Show subtle dashed + placeholder cells in Edit Mode when page has free space
+      if (editMode && usedCells < 18) {
+        const freeSlots = Math.min(18 - usedCells, 6);
+        for (let i = 0; i < freeSlots; i++) {
+          const ph = document.createElement("button");
+          ph.type = "button";
+          ph.className = "tile add-placeholder";
+          ph.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>추가</span>`;
+          ph.addEventListener("click", () => openAddModal());
+          grid.appendChild(ph);
+        }
+      }
+
+      updateClockUI();
+    }
+
+    function handleEditSelect(item) {
+      if (selectedEditId === item.id) {
+        openEditModal(item);
+      } else {
+        selectedEditId = item.id;
+        renderGrid();
+      }
+    }
+
+    function buildWidgetEl(item) {
+      const el = document.createElement("div");
+      const sCls = sizeClass(item.colSpan, item.rowSpan);
+      el.className = `tile widget-card ${sCls}`;
+      el.style.setProperty("--accent-color", item.color || "#9ec5f0");
+      const editBadge = editMode ? `<span class="edit-pill-tag">${item.colSpan}×${item.rowSpan}</span>` : "";
+
+      if (item.widget === "info_panel") {
+        const wInfo = wmoInfo(weatherState.code);
+        const curNews = aiNewsItems[aiNewsIdx % Math.max(1, aiNewsItems.length)] || { title: "AI 뉴스 불러오는 중...", source: "AI NEWS", link: "" };
+        const showNews = state.newsMode !== "off";
+        el.className = `tile widget-card info-panel ${sCls}`;
+        el.innerHTML = `
+          ${editBadge}
+          <div class="info-section">
+            <div class="widget-kicker"><span>${escapeHtml(state.weather.city)} · DESK</span><span class="info-clock-sec" id="ipSec">--</span></div>
+            <div class="info-clock-time" id="ipHM">--:--</div>
+            <div class="info-clock-sub"><span id="ipDate">--월 --일 --요일</span></div>
+          </div>
+
+          <div class="info-divider"></div>
+
+          <button class="info-weather-btn" type="button" data-role="ip-weather">
+            <div class="info-weather-temp">${escapeHtml(weatherState.temp)}°</div>
+            <div class="info-weather-meta">
+              <strong style="color:var(--text-primary);font-weight:600">${escapeHtml(weatherState.desc)}</strong>
+              <span>체감 ${escapeHtml(weatherState.feels)}°</span>
+              <span>최고 ${escapeHtml(weatherState.max)}° / 최저 ${escapeHtml(weatherState.min)}°</span>
+            </div>
+            <div class="weather-icon-big" style="width:42px;height:42px;border-radius:14px">${wInfo.svg}</div>
+          </button>
+
+          ${showNews ? `
+            <div class="info-divider"></div>
+            <div class="info-news-box" data-role="ip-news" title="탭하여 기사 열기">
+              <div class="info-news-top">
+                <span>${escapeHtml(curNews.source || "AI NEWS")}</span>
+                <span>${aiNewsItems.length > 1 ? `${(aiNewsIdx % aiNewsItems.length) + 1}/${aiNewsItems.length}` : "LIVE"}</span>
+              </div>
+              <div class="info-news-title">${escapeHtml(curNews.title || "")}</div>
+            </div>
+          ` : ""}
+        `;
+        el.querySelector('[data-role="ip-weather"]').addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (editMode) return handleEditSelect(item);
+          openWeatherApp();
+        });
+        const newsBox = el.querySelector('[data-role="ip-news"]');
+        if (newsBox) {
+          newsBox.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (editMode) return handleEditSelect(item);
+            if (curNews.link && curNews.link.startsWith("http")) {
+              window.open(curNews.link, "_blank", "noopener");
+              showToast("뉴스 기사를 새 탭에서 열었어요");
+            }
+          });
+        }
+        el.addEventListener("click", () => { if (editMode) handleEditSelect(item); });
+      } else if (item.widget === "clock") {
+        el.innerHTML = `
+          ${editBadge}
+          <div class="widget-kicker"><span>${escapeHtml(item.title || "시계")}</span><span id="wClockDay"></span></div>
+          <div class="clock-widget-main">
+            <span class="clock-big" id="wClockHM">--:--</span>
+            <span class="clock-sec" id="wClockS">--</span>
+          </div>
+          <div class="clock-meta">
+            <span id="wClockDate">--월 --일</span>
+            <span class="clock-next-ev" id="wClockNext"></span>
+          </div>
+        `;
+        el.addEventListener("click", () => editMode ? handleEditSelect(item) : openCalendarModal());
+      } else if (item.widget === "weather") {
+        const info = wmoInfo(weatherState.code);
+        el.innerHTML = `
+          ${editBadge}
+          <div class="widget-kicker"><span>${escapeHtml(state.weather.city)}</span><span>${escapeHtml(weatherState.desc)}</span></div>
+          <div class="weather-widget-body">
+            <span class="weather-temp">${escapeHtml(weatherState.temp)}°</span>
+            <div class="weather-icon-big">${info.svg}</div>
+          </div>
+          <div class="weather-details">
+            <span>체감 ${escapeHtml(weatherState.feels)}°</span>
+            <span class="weather-extra">최고 ${escapeHtml(weatherState.max)}° / 최저 ${escapeHtml(weatherState.min)}°</span>
+          </div>
+        `;
+        el.addEventListener("click", () => editMode ? handleEditSelect(item) : openWeatherApp());
+      } else if (item.widget === "media") {
+        const chOrder = ["lovefm", "powerfm", "gorillam", "pick"];
+        const chNames = { lovefm: "러브FM", powerfm: "파워FM", gorillam: "고릴라M", pick: "픽" };
+        const activeCh = state.gorillaChannel || "";
+        const isOn = Boolean(state.gorillaRunning);
+        const chLabel = activeCh && chNames[activeCh] ? chNames[activeCh] : "러브FM → 픽";
+        el.classList.add("gorilla-simple");
+        el.innerHTML = `
+          ${editBadge}
+          <div class="gorilla-2btn">
+            <button class="g-big-btn ${isOn ? "power-on" : "power-off"}" type="button" data-action="gorilla_toggle" data-label="고릴라 ON/OFF">
+              ${ICONS.power}
+              <span class="g-big-label">고릴라</span>
+              <span class="g-state-pill">${isOn ? "ON" : "OFF"}</span>
+            </button>
+            <button class="g-big-btn ${activeCh ? "ch-active" : ""}" type="button" data-action="gorilla_next_channel" data-label="채널 바꾸기">
+              ${ICONS.switchCh}
+              <span class="g-big-label">채널 바꾸기</span>
+              <span class="g-big-sub">${escapeHtml(chLabel)}</span>
+            </button>
+          </div>
+        `;
+        el.querySelectorAll(".g-big-btn").forEach((b) => {
+          b.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            if (editMode) return handleEditSelect(item);
+            if (navigator.vibrate) try { navigator.vibrate(10); } catch {}
+            const isToggle = b.dataset.action === "gorilla_toggle";
+            const isNext = b.dataset.action === "gorilla_next_channel";
+            if (!serverConnected) {
+              if (isToggle) {
+                state.gorillaRunning = !state.gorillaRunning;
+                saveState();
+                renderGrid();
+                return showToast(state.gorillaRunning ? "미리보기 · 고릴라 ON" : "미리보기 · 고릴라 OFF");
+              }
+              if (isNext) {
+                const idx = chOrder.indexOf(state.gorillaChannel);
+                const nextCh = chOrder[(idx + 1) % chOrder.length];
+                state.gorillaChannel = nextCh;
+                state.gorillaRunning = true;
+                saveState();
+                renderGrid();
+                return showToast(`미리보기 · ${chNames[nextCh]}`);
+              }
+              return showToast(`미리보기 · ${b.dataset.label}`);
+            }
+            try {
+              const payload = isNext
+                ? { action: "gorilla_next_channel", value: state.gorillaChannel || "" }
+                : { action: b.dataset.action };
+              const res = await fetch("/api/action", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+              });
+              const data = await res.json();
+              if (typeof data.running === "boolean") {
+                state.gorillaRunning = data.running;
+              } else if (typeof data.gorilla_running === "boolean") {
+                state.gorillaRunning = data.gorilla_running;
+              }
+              if (data.ok && isNext && data.channel) {
+                state.gorillaChannel = data.channel;
+              }
+              saveState();
+              renderGrid();
+              showToast(data.message || `${b.dataset.label} 실행됨`, data.ok ? "" : "error", null, 3000);
+            } catch {
+              setConnected(false);
+              showToast("서버 연결이 끊어졌어요", "error");
+            }
+          });
+        });
+      } else if (item.widget === "calendar") {
+        const maxRows = item.rowSpan >= 3 ? 6 : (item.rowSpan >= 2 ? 4 : 2);
+        const list = calendarEvents.slice(0, maxRows);
+        const rowsHtml = list.length
+          ? list.map((ev) => `
+              <div class="cal-mini-row">
+                <span class="cal-mini-time">${escapeHtml(ev.display_time || "일정")}</span>
+                <span class="cal-mini-title">${escapeHtml(ev.title || "")}</span>
+              </div>
+            `).join("")
+          : `<div class="hint">오늘 예정된 일정이 없습니다.</div>`;
+        el.innerHTML = `
+          ${editBadge}
+          <div class="widget-kicker"><span>${escapeHtml(item.title || "오늘 일정")}</span><span>${calendarEvents.length}건</span></div>
+          <div class="cal-mini-list">${rowsHtml}</div>
+          <div class="hint" style="font-size:0.61rem">탭하여 전체 일정 보기</div>
+        `;
+        el.addEventListener("click", () => editMode ? handleEditSelect(item) : openCalendarModal());
+      }
+      return el;
+    }
+
+    function buildActionEl(item) {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = `tile key ${sizeClass(item.colSpan, item.rowSpan)}`;
+      el.style.setProperty("--accent-color", item.color || "#9ec5f0");
+      const badgeHtml = item.badge ? `<span class="key-badge">${escapeHtml(item.badge)}</span>` : "";
+      const editBadge = editMode ? `<span class="edit-pill-tag">${item.colSpan}×${item.rowSpan}</span>` : "";
+
+      el.innerHTML = `
+        ${editBadge}
+        ${badgeHtml}
+        <div class="key-icon-wrap">${ICONS[item.icon] || ICONS.star}</div>
+        <div class="key-text-group">
+          <div class="key-label">${escapeHtml(item.title)}</div>
+          ${item.sub ? `<div class="key-sub">${escapeHtml(item.sub)}</div>` : ""}
+        </div>
+      `;
+      el.addEventListener("click", () => handleActionPress(item, el));
+      return el;
+    }
+
+    async function handleActionPress(item, el) {
+      if (navigator.vibrate) try { navigator.vibrate(10); } catch {}
+      if (editMode) return handleEditSelect(item);
+
+      el.classList.remove("rippling");
+      void el.offsetWidth;
+      el.classList.add("pressed", "rippling");
+      setTimeout(() => el.classList.remove("pressed"), 150);
+
+      if (item.type === "shortcut") {
+        const name = encodeURIComponent(item.value || item.title);
+        if (!serverConnected && !/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+          return showToast(`미리보기 · iOS 단축어: ${item.value || item.title}`);
+        }
+        window.location.href = `shortcuts://run-shortcut?name=${name}`;
+        return showToast(`iPhone 단축어 실행: ${item.value || item.title}`);
+      }
+
+      if (item.type === "url") {
+        const target = String(item.value || "").trim();
+        if (!target) return showToast("URL이 비어 있습니다.", "error");
+        if (target.startsWith("http://") || target.startsWith("https://")) {
+          if (serverConnected && (item.badge || "").toUpperCase() === "PC") {
+            return await sendPcAction("open_url", target, item.title);
+          }
+          window.open(target, "_blank", "noopener");
+          return showToast(`열기: ${item.title}`);
+        }
+        if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+          return showToast(`미리보기 · 앱 스킴: ${target}`);
+        }
+        window.location.href = target;
+        return showToast(`앱 실행: ${item.title}`);
+      }
+
+      await sendPcAction(item.value, null, item.title);
+    }
+
+    async function sendPcAction(action, value, title) {
+      if (!serverConnected) return showToast(`미리보기 · ${title} (${action})`);
+      try {
+        const res = await fetch("/api/action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, value }),
+        });
+        const data = await res.json();
+        showToast(data.message || `${title} 실행됨`, data.ok ? "" : "error");
+      } catch {
+        setConnected(false);
+        showToast(`미리보기 · 서버 연결 끊김 — ${title}`);
+      }
+    }
+
+    function openWeatherApp() {
+      if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        window.location.href = "weather://";
+        showToast("애플 날씨 앱 여는 중...");
+      } else {
+        window.open("https://weather.naver.com", "_blank", "noopener");
+        showToast("날씨 페이지를 새 탭에서 열었습니다.");
+      }
+    }
+
+    function setConnected(ok) {
+      serverConnected = ok;
+      document.getElementById("connDot").classList.toggle("connected", ok);
+      document.getElementById("connLabel").textContent = ok ? "연결됨" : "미리보기";
+    }
+
+    // ---------- Clock / Weather / Calendar ----------
+    function updateClockUI() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const ss = String(now.getSeconds()).padStart(2, "0");
+      const days = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+
+      const mini = document.getElementById("miniClock");
+      if (mini) mini.textContent = `${hh}:${mm}`;
+      const ipHM = document.getElementById("ipHM");
+      if (ipHM) ipHM.textContent = `${hh}:${mm}`;
+      const ipSec = document.getElementById("ipSec");
+      if (ipSec) ipSec.textContent = ss;
+      const ipDate = document.getElementById("ipDate");
+      if (ipDate) ipDate.textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}`;
+      const hm = document.getElementById("wClockHM");
+      if (hm) hm.textContent = `${hh}:${mm}`;
+      const sec = document.getElementById("wClockS");
+      if (sec) sec.textContent = ss;
+      const dt = document.getElementById("wClockDate");
+      if (dt) dt.textContent = `${now.getMonth() + 1}월 ${now.getDate()}일`;
+      const day = document.getElementById("wClockDay");
+      if (day) day.textContent = days[now.getDay()];
+      const nextEv = document.getElementById("wClockNext");
+      if (nextEv) nextEv.textContent = calendarEvents[0] ? `다음 · ${calendarEvents[0].display_time}` : "";
+    }
+
+    async function fetchWeather() {
+      const { city, lat, lon, timezone } = state.weather;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=${encodeURIComponent(timezone || "Asia/Seoul")}`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const cur = data.current || {};
+        const daily = data.daily || {};
+        const code = Number(cur.weather_code ?? 1);
+        weatherState = {
+          temp: Math.round(cur.temperature_2m),
+          feels: Math.round(cur.apparent_temperature ?? cur.temperature_2m),
+          max: Array.isArray(daily.temperature_2m_max) ? Math.round(daily.temperature_2m_max[0]) : "--",
+          min: Array.isArray(daily.temperature_2m_min) ? Math.round(daily.temperature_2m_min[0]) : "--",
+          desc: wmoInfo(code).desc, code,
+        };
+      } catch {
+        weatherState = { temp: "--", feels: "--", max: "--", min: "--", desc: "오프라인", code: 1 };
+      }
+      document.getElementById("topWeatherText").textContent = `${city} ${weatherState.temp}°`;
+      renderGrid();
+    }
+
+    function renderPreviewCalendar() {
+      calendarEvents = [
+        { display_date: "오늘", display_time: "미리보기", title: "Google 캘린더 iCal 주소 연동 가능", location: "설정 > iCal URL" },
+        { display_date: "오늘", display_time: "안내", title: "편집 모드에서 타일을 눌러 크기 조절", location: "가로 1–6칸 × 세로 1–3줄" },
+        { display_date: "오늘", display_time: "팁", title: "◀ / ▶ 버튼으로 타일 순서 변경", location: "자동 6×3 배치 저장" },
+      ];
+      renderCalendarModalList();
+      renderGrid();
+    }
+
+    async function fetchCalendar() {
+      if (!serverConnected) return renderPreviewCalendar();
+      try {
+        const res = await fetch("/api/calendar", { cache: "no-store" });
+        const data = await res.json();
+        calendarEvents = Array.isArray(data.events) ? data.events : [];
+        document.getElementById("calendarFooterHint").textContent = data.demo
+          ? "현재 샘플 안내입니다. 설정에서 Google 캘린더 iCal 주소를 저장하세요."
+          : "Google 캘린더 iCal 주소에서 실시간으로 불러왔습니다.";
+        renderCalendarModalList();
+        renderGrid();
+      } catch {
+        renderPreviewCalendar();
+      }
+    }
+
+    function renderCalendarModalList() {
+      const box = document.getElementById("calendarList");
+      if (!calendarEvents.length) {
+        box.innerHTML = `<div class="hint" style="padding:12px 0;text-align:center">표시할 일정이 없습니다.</div>`;
+        return;
+      }
+      box.innerHTML = calendarEvents.map((ev) => `
+        <div class="cal-item">
+          <div class="cal-time-box"><div>${escapeHtml(ev.display_date || "")}</div><div>${escapeHtml(ev.display_time || "")}</div></div>
+          <div>
+            <div class="cal-item-title">${escapeHtml(ev.title || "")}</div>
+            ${ev.location ? `<div class="cal-item-loc">${escapeHtml(ev.location)}</div>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function checkServerAndSync() {
+      if (location.protocol === "file:") { setConnected(false); return renderPreviewCalendar(); }
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 1600);
+        const res = await fetch("/api/health", { signal: ctrl.signal, cache: "no-store" });
+        clearTimeout(t);
+        if (!res.ok) throw new Error();
+        const info = await res.json();
+        setConnected(Boolean(info.ok));
+        const cfgRes = await fetch("/api/config", { cache: "no-store" });
+        if (cfgRes.ok) {
+          const cfg = await cfgRes.json();
+          if (typeof cfg.gorilla_path === "string") {
+            const gi = document.getElementById("gorillaPathInput");
+            if (gi) gi.value = cfg.gorilla_path;
+          }
+          if (typeof cfg.whale_path === "string") {
+            const wi = document.getElementById("whalePathInput");
+            if (wi) wi.value = cfg.whale_path;
+          }
+          if (cfg.agents && typeof cfg.agents === "object") {
+            const agMap = {
+              agentChatgptInput: cfg.agents.chatgpt,
+              agentGeminiInput: cfg.agents.gemini,
+              agentHermesInput: cfg.agents.hermes,
+              agentOpenbotInput: cfg.agents.openbot,
+            };
+            Object.entries(agMap).forEach(([id, val]) => {
+              const node = document.getElementById(id);
+              if (node && typeof val === "string") node.value = val;
+            });
+          }
+          if (typeof cfg.gorilla_running === "boolean") {
+            state.gorillaRunning = cfg.gorilla_running;
+            saveState();
+            renderGrid();
+          }
+          const gh = document.getElementById("gorillaStatusHint");
+          if (gh) {
+            syncGorillaCoordDots(cfg.gorilla_channel_coords || {});
+            gh.textContent = cfg.gorilla_detected_path
+              ? `감지됨 (${cfg.gorilla_detected_source}): ${cfg.gorilla_detected_path}`
+              : "설치된 고릴라를 못 찾았어요. 설정에서 경로를 지정해 주세요";
+          }
+          if (cfg.weather) {
+            state.weather = {
+              city: cfg.weather.city || state.weather.city,
+              lat: Number(cfg.weather.latitude ?? state.weather.lat),
+              lon: Number(cfg.weather.longitude ?? state.weather.lon),
+              timezone: cfg.weather.timezone || "Asia/Seoul",
+            };
+            saveState(); fetchWeather();
+          }
+        }
+        await fetchCalendar();
+        await fetchAiNews();
+      } catch {
+        setConnected(false); renderPreviewCalendar();
+      }
+    }
+
+    // ---------- Resize / Move Helpers ----------
+    function resizeSelected(dCol, dRow) {
+      const idx = state.items.findIndex((it) => it.id === selectedEditId);
+      if (idx === -1) return;
+      const it = state.items[idx];
+      it.colSpan = clamp(it.colSpan + dCol, 1, 6);
+      it.rowSpan = clamp(it.rowSpan + dRow, 1, 3);
+      saveState();
+      renderGrid();
+    }
+
+    function moveSelected(dir) {
+      const pageItems = state.items.filter((it) => (it.page || 0) === state.page);
+      const pos = pageItems.findIndex((it) => it.id === selectedEditId);
+      const targetPos = pos + dir;
+      if (pos === -1 || targetPos < 0 || targetPos >= pageItems.length) return;
+      const idA = pageItems[pos].id;
+      const idB = pageItems[targetPos].id;
+      const idxA = state.items.findIndex((it) => it.id === idA);
+      const idxB = state.items.findIndex((it) => it.id === idB);
+      [state.items[idxA], state.items[idxB]] = [state.items[idxB], state.items[idxA]];
+      saveState();
+      renderGrid();
+    }
+
+    function deleteItemById(id) {
+      const idx = state.items.findIndex((it) => it.id === id);
+      if (idx === -1) return;
+      const [removed] = state.items.splice(idx, 1);
+      lastDeleted = { item: removed, index: idx };
+      if (selectedEditId === id) selectedEditId = null;
+      saveState();
+      renderGrid();
+      showToast(`"${removed.title}" 삭제했어요`, "", () => {
+        if (!lastDeleted) return;
+        const restoreIdx = Math.min(lastDeleted.index, state.items.length);
+        state.items.splice(restoreIdx, 0, lastDeleted.item);
+        selectedEditId = lastDeleted.item.id;
+        lastDeleted = null;
+        saveState();
+        renderGrid();
+        showToast("복원되었습니다.");
+      }, 4200);
+    }
+
+    function moveSelectedToOtherPage() {
+      const idx = state.items.findIndex((it) => it.id === selectedEditId);
+      if (idx === -1) return;
+      const targetPage = (state.items[idx].page || 0) === 0 ? 1 : 0;
+      state.items[idx].page = targetPage;
+      state.page = targetPage;
+      saveState();
+      renderGrid();
+      showToast(`페이지 ${targetPage + 1}(으)로 이동했습니다.`);
+    }
+
+    function attachDragSwap(el, id) {
+      el.addEventListener("pointerdown", (e) => {
+        if (!editMode || e.button > 0) return;
+        if (e.target.closest(".del-badge")) return;
+        dragState = {
+          id,
+          el,
+          startX: e.clientX,
+          startY: e.clientY,
+          dragging: false,
+          overId: null,
+        };
+      });
+    }
+
+    document.addEventListener("pointermove", (e) => {
+      if (!dragState || !editMode) return;
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      if (!dragState.dragging && Math.hypot(dx, dy) > 8) {
+        dragState.dragging = true;
+        dragState.el.classList.add("dragging");
+      }
+      if (!dragState.dragging) return;
+      document.querySelectorAll(".tile.drop-target").forEach((n) => n.classList.remove("drop-target"));
+      dragState.el.style.pointerEvents = "none";
+      const under = document.elementFromPoint(e.clientX, e.clientY)?.closest(".tile[data-id]");
+      dragState.el.style.pointerEvents = "";
+      if (under && under.dataset.id !== dragState.id) {
+        under.classList.add("drop-target");
+        dragState.overId = under.dataset.id;
+      } else {
+        dragState.overId = null;
+      }
+    });
+
+    function finishDrag() {
+      if (!dragState) return;
+      const { id, el, dragging, overId } = dragState;
+      dragState = null;
+      el.classList.remove("dragging");
+      el.style.pointerEvents = "";
+      document.querySelectorAll(".tile.drop-target").forEach((n) => n.classList.remove("drop-target"));
+      if (dragging && overId && overId !== id) {
+        const iA = state.items.findIndex((it) => it.id === id);
+        const iB = state.items.findIndex((it) => it.id === overId);
+        if (iA !== -1 && iB !== -1) {
+          [state.items[iA], state.items[iB]] = [state.items[iB], state.items[iA]];
+          selectedEditId = id;
+          saveState();
+          renderGrid();
+          showToast("위치가 바뀌었습니다.");
+        }
+      }
+    }
+    document.addEventListener("pointerup", finishDrag);
+    document.addEventListener("pointercancel", finishDrag);
+
+    // ---------- Add Modal ----------
+    function openAddModal() {
+      addCat = "widget";
+      selectAddCategory("widget");
+      backdrop.classList.add("open");
+      document.getElementById("addModal").classList.add("open");
+    }
+
+    function selectAddCategory(cat) {
+      addCat = cat;
+      document.querySelectorAll("#addCatTabs .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.cat === cat));
+      const presets = ADD_PRESETS[cat] || [];
+      addSelectedPreset = presets[0];
+      renderAddPresets();
+      applySelectedPresetToForm();
+    }
+
+    function renderAddPresets() {
+      const box = document.getElementById("addPresetGrid");
+      const presets = ADD_PRESETS[addCat] || [];
+      box.innerHTML = presets.map((p) => `
+        <button type="button" class="preset-card ${p.key === addSelectedPreset?.key ? "active" : ""}" data-key="${p.key}">
+          ${ICONS[p.icon] || ICONS.star}
+          <span>${escapeHtml(p.title)}</span>
+        </button>
+      `).join("");
+      box.querySelectorAll(".preset-card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          addSelectedPreset = presets.find((x) => x.key === btn.dataset.key);
+          renderAddPresets();
+          applySelectedPresetToForm();
+        });
+      });
+    }
+
+    function applySelectedPresetToForm() {
+      const p = addSelectedPreset;
+      if (!p) return;
+      addColSpan = p.colSpan || 1;
+      addRowSpan = p.rowSpan || 1;
+      addColor = p.color || SWATCHES[2];
+      addIcon = p.icon || "star";
+      document.getElementById("aColVal").textContent = `${addColSpan}칸`;
+      document.getElementById("aRowVal").textContent = `${addRowSpan}줄`;
+      document.getElementById("addTitleInput").value = p.title;
+      const showVal = p.kind !== "widget" && (p.type === "shortcut" || p.type === "url");
+      document.getElementById("addCustomValWrap").style.display = showVal ? "flex" : "none";
+      document.getElementById("addCustomValLabel").textContent = p.type === "shortcut" ? "단축어 이름" : "URL / 앱 스킴";
+      document.getElementById("addCustomValInput").value = p.value || "";
+      document.getElementById("addIconWrap").style.display = p.kind === "widget" ? "none" : "flex";
+      renderAddSwatches();
+      renderAddIcons();
+    }
+
+    function renderAddSwatches() {
+      const row = document.getElementById("addSwatchRow");
+      row.innerHTML = SWATCHES.map((c) => `
+        <button type="button" class="swatch ${c === addColor ? "active" : ""}" style="background:${c}" data-color="${c}"></button>
+      `).join("");
+      row.querySelectorAll(".swatch").forEach((el) => {
+        el.addEventListener("click", () => { addColor = el.dataset.color; renderAddSwatches(); });
+      });
+    }
+
+    function renderAddIcons() {
+      const box = document.getElementById("addIconPicker");
+      box.innerHTML = Object.entries(ICONS)
+        .filter(([k]) => !["cloud", "rain", "snow"].includes(k))
+        .map(([k, svg]) => `<button type="button" class="icon-opt ${k === addIcon ? "active" : ""}" data-icon="${k}">${svg}</button>`)
+        .join("");
+      box.querySelectorAll(".icon-opt").forEach((el) => {
+        el.addEventListener("click", () => { addIcon = el.dataset.icon; renderAddIcons(); });
+      });
+    }
+
+    // ---------- Overlays ----------
+    const backdrop = document.getElementById("backdrop");
+    const settingsDrawer = document.getElementById("settingsDrawer");
+    const editModal = document.getElementById("editModal");
+    const calendarModal = document.getElementById("calendarModal");
+
+    function closeAllOverlays() {
+      backdrop.classList.remove("open");
+      settingsDrawer.classList.remove("open");
+      editModal.classList.remove("open");
+      calendarModal.classList.remove("open");
+      document.getElementById("addModal")?.classList.remove("open");
+    }
+
+    function openCalendarModal() {
+      backdrop.classList.add("open");
+      calendarModal.classList.add("open");
+    }
+
+    function syncSettingsUI() {
+      document.querySelectorAll("#shapeSelector .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.val === state.shape));
+      document.querySelectorAll("#themeSelector .theme-btn").forEach((b) => b.classList.toggle("active", b.dataset.val === state.theme));
+      document.querySelectorAll("#newsModeSelector .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.val === (state.newsMode || "ko")));
+      document.querySelectorAll("#displayModeSelector .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.val === state.displayMode));
+      document.getElementById("opacitySlider").value = state.glassOpacity;
+      document.getElementById("opacityVal").textContent = `${state.glassOpacity}%`;
+      document.getElementById("scaleSlider").value = state.scale;
+      document.getElementById("scaleVal").textContent = `${state.scale}%`;
+      document.getElementById("editModeDrawerToggle").checked = editMode;
+      document.getElementById("weatherCityInput").value = state.weather.city;
+      document.getElementById("weatherLatInput").value = state.weather.lat;
+      document.getElementById("weatherLonInput").value = state.weather.lon;
+    }
+
+    function openEditModal(item) {
+      editingItemId = item.id;
+      const isWidget = item.kind === "widget";
+      document.getElementById("editModalTitle").textContent = isWidget ? "위젯 상세 편집" : "타일 상세 편집";
+      modalColSpan = item.colSpan;
+      modalRowSpan = item.rowSpan;
+      modalPage = item.page || 0;
+      document.querySelectorAll("#editPageSelector .seg-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.val) === modalPage));
+      document.getElementById("mColVal").textContent = `${modalColSpan}칸`;
+      document.getElementById("mRowVal").textContent = `${modalRowSpan}줄`;
+      selectedColor = item.color || SWATCHES[2];
+      selectedIcon = item.icon || "star";
+
+      document.getElementById("editTitle").value = item.title || "";
+      document.getElementById("editBadge").value = item.badge || "";
+      document.getElementById("editBadgeWrap").style.display = isWidget ? "none" : "flex";
+      document.getElementById("editActionTypeWrap").style.display = isWidget ? "none" : "flex";
+      document.getElementById("editIconWrap").style.display = isWidget ? "none" : "flex";
+
+      if (!isWidget) {
+        document.getElementById("editType").value = item.type || "pc";
+        if (item.type === "pc") {
+          document.getElementById("editPcAction").value = item.value || "gorilla";
+          document.getElementById("editCustomVal").value = "";
+        } else {
+          document.getElementById("editCustomVal").value = item.value || "";
+        }
+        updateEditTypeVisibility();
+        renderIconPicker();
+      } else {
+        document.getElementById("editPcActionWrap").style.display = "none";
+        document.getElementById("editCustomValWrap").style.display = "none";
+      }
+
+      renderSwatches();
+      backdrop.classList.add("open");
+      editModal.classList.add("open");
+    }
+
+    function updateEditTypeVisibility() {
+      const t = document.getElementById("editType").value;
+      document.getElementById("editPcActionWrap").style.display = t === "pc" ? "flex" : "none";
+      document.getElementById("editCustomValWrap").style.display = t === "pc" ? "none" : "flex";
+      document.getElementById("editCustomValLabel").textContent = t === "shortcut" ? "iPhone 단축어 이름" : "URL 또는 앱 스킴";
+    }
+
+    function renderSwatches() {
+      const row = document.getElementById("swatchRow");
+      row.innerHTML = SWATCHES.map((c) => `
+        <button type="button" class="swatch ${c === selectedColor ? "active" : ""}" style="background:${c}" data-color="${c}"></button>
+      `).join("");
+      row.querySelectorAll(".swatch").forEach((el) => {
+        el.addEventListener("click", () => { selectedColor = el.dataset.color; renderSwatches(); });
+      });
+    }
+
+    function renderIconPicker() {
+      const box = document.getElementById("iconPicker");
+      box.innerHTML = Object.entries(ICONS)
+        .filter(([k]) => !["cloud", "rain", "snow"].includes(k))
+        .map(([k, svg]) => `<button type="button" class="icon-opt ${k === selectedIcon ? "active" : ""}" data-icon="${k}">${svg}</button>`)
+        .join("");
+      box.querySelectorAll(".icon-opt").forEach((el) => {
+        el.addEventListener("click", () => { selectedIcon = el.dataset.icon; renderIconPicker(); });
+      });
+    }
+
+    // ---------- Events ----------
+    backdrop.addEventListener("click", closeAllOverlays);
+    document.getElementById("settingsBtn").addEventListener("click", () => { syncSettingsUI(); backdrop.classList.add("open"); settingsDrawer.classList.add("open"); });
+    document.getElementById("closeSettingsBtn").addEventListener("click", closeAllOverlays);
+    document.getElementById("closeEditModalBtn").addEventListener("click", closeAllOverlays);
+    document.getElementById("cancelEditBtn").addEventListener("click", closeAllOverlays);
+    document.getElementById("closeCalendarModalBtn").addEventListener("click", closeAllOverlays);
+    document.getElementById("weatherTopBtn").addEventListener("click", openWeatherApp);
+    function syncGorillaCoordDots(coords) {
+      document.querySelectorAll("#gorillaCoordGrid .coord-btn").forEach((btn) => {
+        const key = btn.dataset.cal;
+        btn.classList.toggle("saved", Boolean(coords && coords[key]));
+      });
+    }
+
+    document.querySelectorAll("#gorillaCoordGrid .coord-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const ch = btn.dataset.cal;
+        const label = btn.textContent.trim();
+        if (!serverConnected) {
+          return showToast("PC 서버 연결 후 3초 좌표 저장을 사용하세요");
+        }
+        showToast(`3초 안에 PC 고릴라 창의 [${label.replace(" 좌표", "")}] 위에 마우스를 올려두세요!`, "", null, 3200);
+        try {
+          const res = await fetch("/api/gorilla/calibrate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ channel: ch, delay: 3 }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            syncGorillaCoordDots(data.gorilla_channel_coords || {});
+            document.getElementById("gorillaStatusHint").textContent = data.message;
+            showToast(data.message);
+          } else {
+            showToast(data.message || "좌표 저장 실패", "error", null, 3200);
+          }
+        } catch {
+          showToast("좌표 저장 요청 실패 (서버 확인)", "error");
+        }
+      });
+    });
+
+    document.getElementById("gorillaDetectBtn").addEventListener("click", async () => {
+      const hint = document.getElementById("gorillaStatusHint");
+      if (!serverConnected) {
+        hint.textContent = "미리보기 모드 — PC 서버 연결 후 자동 찾기를 실행하세요.";
+        return showToast("PC 서버 연결 시 자동 찾기 가능");
+      }
+      hint.textContent = "고릴라 프로그램 탐색 중...";
+      try {
+        const res = await fetch("/api/gorilla/detect", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const data = await res.json();
+        hint.textContent = data.message || (data.found ? data.path : "미발견");
+        if (data.found && data.path) {
+          document.getElementById("gorillaPathInput").value = data.path;
+          showToast("고릴라 프로그램 발견됨!");
+        } else {
+          showToast("고릴라 앱을 찾지 못했습니다", "error");
+        }
+      } catch {
+        hint.textContent = "탐색 요청 실패 (서버 연결 확인)";
+        showToast("탐색 실패", "error");
+      }
+    });
+
+    document.getElementById("gorillaTestBtn").addEventListener("click", async () => {
+      const rawPath = document.getElementById("gorillaPathInput").value.trim();
+      const hint = document.getElementById("gorillaStatusHint");
+      if (!serverConnected) {
+        hint.textContent = "미리보기 모드 — PC 서버 연결 후 실행 테스트하세요.";
+        return showToast("미리보기 · 고릴라 실행 테스트");
+      }
+      try {
+        await fetch("/api/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ gorilla_path: rawPath }),
+        });
+        const res = await fetch("/api/action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "gorilla" }),
+        });
+        const data = await res.json();
+        hint.textContent = data.message + (data.found_path ? ` (${data.found_path})` : "");
+        showToast(data.message || "실행 테스트 완료", data.ok ? "" : "error");
+      } catch {
+        hint.textContent = "실행 테스트 실패 (서버 연결 확인)";
+        showToast("실행 테스트 실패", "error");
+      }
+    });
+
+    document.getElementById("refreshCalBtn").addEventListener("click", async () => { await fetchCalendar(); showToast("일정 새로고침 완료"); });
+
+    document.getElementById("editToggleBtn").addEventListener("click", () => {
+      editMode = !editMode;
+      selectedEditId = null;
+      renderGrid();
+      showToast(editMode ? "편집 모드 켜짐 — 타일을 탭하면 하단에서 크기·위치 조절" : "편집 모드 종료");
+    });
+    document.getElementById("editModeDrawerToggle").addEventListener("change", (e) => {
+      editMode = e.target.checked;
+      selectedEditId = null;
+      renderGrid();
+    });
+
+    // Live Edit Bar buttons
+    document.getElementById("ebColMinus").addEventListener("click", () => resizeSelected(-1, 0));
+    document.getElementById("ebColPlus").addEventListener("click", () => resizeSelected(1, 0));
+    document.getElementById("ebRowMinus").addEventListener("click", () => resizeSelected(0, -1));
+    document.getElementById("ebRowPlus").addEventListener("click", () => resizeSelected(0, 1));
+    document.getElementById("ebMoveLeft").addEventListener("click", () => moveSelected(-1));
+    document.getElementById("ebMoveRight").addEventListener("click", () => moveSelected(1));
+    document.getElementById("addTileTopBtn").addEventListener("click", openAddModal);
+    document.getElementById("ebMovePage").addEventListener("click", moveSelectedToOtherPage);
+    document.getElementById("ebDelete").addEventListener("click", () => { if (selectedEditId) deleteItemById(selectedEditId); });
+    document.getElementById("ebAddNew").addEventListener("click", openAddModal);
+    document.getElementById("modalDeleteBtn").addEventListener("click", () => {
+      if (!editingItemId) return;
+      const id = editingItemId;
+      closeAllOverlays();
+      deleteItemById(id);
+    });
+    document.querySelectorAll("#editPageSelector .seg-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        modalPage = Number(b.dataset.val);
+        document.querySelectorAll("#editPageSelector .seg-btn").forEach((x) => x.classList.toggle("active", Number(x.dataset.val) === modalPage));
+      });
+    });
+
+    document.getElementById("closeAddModalBtn").addEventListener("click", closeAllOverlays);
+    document.getElementById("cancelAddBtn").addEventListener("click", closeAllOverlays);
+    document.querySelectorAll("#addCatTabs .seg-btn").forEach((b) => {
+      b.addEventListener("click", () => selectAddCategory(b.dataset.cat));
+    });
+    document.getElementById("aColMinus").addEventListener("click", () => { addColSpan = clamp(addColSpan - 1, 1, 6); document.getElementById("aColVal").textContent = `${addColSpan}칸`; });
+    document.getElementById("aColPlus").addEventListener("click", () => { addColSpan = clamp(addColSpan + 1, 1, 6); document.getElementById("aColVal").textContent = `${addColSpan}칸`; });
+    document.getElementById("aRowMinus").addEventListener("click", () => { addRowSpan = clamp(addRowSpan - 1, 1, 3); document.getElementById("aRowVal").textContent = `${addRowSpan}줄`; });
+    document.getElementById("aRowPlus").addEventListener("click", () => { addRowSpan = clamp(addRowSpan + 1, 1, 3); document.getElementById("aRowVal").textContent = `${addRowSpan}줄`; });
+    document.getElementById("confirmAddBtn").addEventListener("click", () => {
+      const p = addSelectedPreset;
+      if (!p) return;
+      const newId = "t_" + Date.now().toString(36);
+      const title = document.getElementById("addTitleInput").value.trim() || p.title;
+      const newItem = p.kind === "widget"
+        ? { id: newId, kind: "widget", widget: p.widget, page: state.page, colSpan: addColSpan, rowSpan: addRowSpan, title, color: addColor }
+        : {
+            id: newId, kind: "action", page: state.page, colSpan: addColSpan, rowSpan: addRowSpan,
+            title, sub: p.sub || "", badge: p.badge || "", icon: addIcon, color: addColor,
+            type: p.type, value: (p.type === "shortcut" || p.type === "url") ? (document.getElementById("addCustomValInput").value.trim() || p.value) : p.value,
+          };
+      state.items.push(newItem);
+      selectedEditId = newId;
+      saveState();
+      renderGrid();
+      closeAllOverlays();
+      showToast(`"${title}" 추가되었습니다.`);
+    });
+
+    document.getElementById("ebOpenDetail").addEventListener("click", () => {
+      const it = state.items.find((x) => x.id === selectedEditId);
+      if (it) openEditModal(it);
+    });
+    document.getElementById("ebDone").addEventListener("click", () => {
+      editMode = false;
+      selectedEditId = null;
+      renderGrid();
+      showToast("배치가 저장되었습니다.");
+    });
+
+    // Modal steppers
+    document.getElementById("mColMinus").addEventListener("click", () => { modalColSpan = clamp(modalColSpan - 1, 1, 6); document.getElementById("mColVal").textContent = `${modalColSpan}칸`; });
+    document.getElementById("mColPlus").addEventListener("click", () => { modalColSpan = clamp(modalColSpan + 1, 1, 6); document.getElementById("mColVal").textContent = `${modalColSpan}칸`; });
+    document.getElementById("mRowMinus").addEventListener("click", () => { modalRowSpan = clamp(modalRowSpan - 1, 1, 3); document.getElementById("mRowVal").textContent = `${modalRowSpan}줄`; });
+    document.getElementById("mRowPlus").addEventListener("click", () => { modalRowSpan = clamp(modalRowSpan + 1, 1, 3); document.getElementById("mRowVal").textContent = `${modalRowSpan}줄`; });
+
+    document.querySelectorAll("#shapeSelector .seg-btn").forEach((b) => {
+      b.addEventListener("click", () => { state.shape = b.dataset.val; saveState(); syncSettingsUI(); applyAppearance(); });
+    });
+    document.querySelectorAll("#themeSelector .theme-btn").forEach((b) => {
+      b.addEventListener("click", () => { state.theme = b.dataset.val; saveState(); syncSettingsUI(); applyAppearance(); });
+    });
+    document.getElementById("opacitySlider").addEventListener("input", (e) => {
+      state.glassOpacity = Number(e.target.value);
+      document.getElementById("opacityVal").textContent = `${state.glassOpacity}%`;
+      applyAppearance(); saveState();
+    });
+    document.getElementById("scaleSlider").addEventListener("input", (e) => {
+      state.scale = Number(e.target.value);
+      document.getElementById("scaleVal").textContent = `${state.scale}%`;
+      applyAppearance(); saveState();
+    });
+    document.querySelectorAll("#displayModeSelector .seg-btn").forEach((b) => {
+      b.addEventListener("click", () => { state.displayMode = b.dataset.val; saveState(); syncSettingsUI(); applyAppearance(); });
+    });
+    document.getElementById("editType").addEventListener("change", updateEditTypeVisibility);
+
+    document.getElementById("saveEditBtn").addEventListener("click", () => {
+      const idx = state.items.findIndex((it) => it.id === editingItemId);
+      if (idx === -1) return;
+      const cur = state.items[idx];
+      if (cur.kind === "widget") {
+        state.items[idx] = {
+          ...cur,
+          colSpan: modalColSpan,
+          rowSpan: modalRowSpan,
+          page: modalPage,
+          title: document.getElementById("editTitle").value.trim() || cur.title,
+          color: selectedColor,
+        };
+      } else {
+        const type = document.getElementById("editType").value;
+        const value = type === "pc" ? document.getElementById("editPcAction").value : document.getElementById("editCustomVal").value.trim();
+        state.items[idx] = {
+          ...cur,
+          colSpan: modalColSpan,
+          rowSpan: modalRowSpan,
+          page: modalPage,
+          title: document.getElementById("editTitle").value.trim() || "버튼",
+          badge: document.getElementById("editBadge").value.trim(),
+          type, value, color: selectedColor, icon: selectedIcon,
+        };
+      }
+      saveState(); renderGrid(); closeAllOverlays();
+      showToast("타일 설정이 저장되었습니다.");
+    });
+
+    document.getElementById("saveServerCfgBtn").addEventListener("click", async () => {
+      const city = document.getElementById("weatherCityInput").value.trim() || "서울";
+      const lat = Number(document.getElementById("weatherLatInput").value) || 37.5665;
+      const lon = Number(document.getElementById("weatherLonInput").value) || 126.9780;
+      const ical_url = document.getElementById("icalUrlInput").value.trim();
+      state.weather = { ...state.weather, city, lat, lon };
+      saveState(); fetchWeather();
+
+      if (!serverConnected) return showToast("날씨 지역 저장됨 (iCal은 PC 연결 시 저장)");
+      try {
+        const res = await fetch("/api/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            gorilla_path: (document.getElementById("gorillaPathInput")?.value || "").trim(),
+            whale_path: (document.getElementById("whalePathInput")?.value || "").trim(),
+            agents: {
+              chatgpt: (document.getElementById("agentChatgptInput")?.value || "").trim(),
+              gemini: (document.getElementById("agentGeminiInput")?.value || "").trim(),
+              hermes: (document.getElementById("agentHermesInput")?.value || "").trim(),
+              openbot: (document.getElementById("agentOpenbotInput")?.value || "").trim(),
+            },
+            weather: { city, latitude: lat, longitude: lon, timezone: "Asia/Seoul" },
+            calendar: { ical_url },
+          }),
+        });
+        const data = await res.json();
+        showToast(data.message || "서버 설정 저장 완료", data.ok ? "" : "error");
+        if (data.ok) await fetchCalendar();
+      } catch {
+        showToast("PC 서버 통신 실패", "error");
+      }
+    });
+
+    document.getElementById("resetLayoutBtn").addEventListener("click", () => {
+      if (!confirm("기본 6×3 레이아웃과 디자인 설정을 복원할까요?")) return;
+      state = structuredClone(DEFAULT_STATE);
+      selectedEditId = null;
+      saveState(); syncSettingsUI(); renderGrid(); fetchWeather();
+      showToast("기본 6×3 레이아웃으로 복원되었습니다.");
+    });
+
+    document.querySelectorAll(".app-detect-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const target = btn.dataset.target;
+        const inputEl = document.getElementById(btn.dataset.input);
+        if (!serverConnected) {
+          return showToast("미리보기 모드 · PC 서버 연결 후 자동 찾기를 쓸 수 있어요");
+        }
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/app/detect", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ target }),
+          });
+          const data = await res.json();
+          if (data.ok && data.path && inputEl) {
+            inputEl.value = data.path;
+            showToast(data.message || `찾았어요: ${data.path}`);
+          } else {
+            showToast(data.message || "설치 경로를 찾지 못했어요. 직접 입력해 주세요", "error", null, 3200);
+          }
+        } catch {
+          showToast("PC 서버 통신 실패", "error");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    // ---------- Init ----------
+    renderGrid();
+    setInterval(updateClockUI, 1000);
+    
+    async function fetchAiNews() {
+      if ((state.newsMode || "ko") === "off") return;
+      if (!serverConnected) {
+        aiNewsItems = state.newsMode === "en"
+          ? [
+              { title: "Preview — Global AI headlines (MIT Tech Review · The Verge · TechCrunch)", source: "AI NEWS", link: "https://www.technologyreview.com" },
+              { title: "Connect PC server for live cached RSS updates every 20 min", source: "TIP", link: "https://www.theverge.com/ai-artificial-intelligence" },
+            ]
+          : [
+              { title: "미리보기 — PC 서버 연결 시 최신 한국어 AI 뉴스를 20분 캐시로 가져와요", source: "AI 뉴스", link: "https://news.google.com" },
+              { title: "왼쪽 2×3 패널은 시계 · 날씨 · AI 뉴스를 한눈에 보는 데스크 존입니다", source: "팁", link: "https://news.google.com" },
+            ];
+        aiNewsIdx = 0;
+        renderGrid();
+        return;
+      }
+      try {
+        const res = await fetch(`/api/news?mode=${encodeURIComponent(state.newsMode || "ko")}`, { cache: "no-store" });
+        const data = await res.json();
+        if (Array.isArray(data.items) && data.items.length) {
+          aiNewsItems = data.items;
+          aiNewsIdx = 0;
+          renderGrid();
+        }
+      } catch {}
+    }
+
+    document.querySelectorAll("#newsModeSelector .seg-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.newsMode = b.dataset.val;
+        saveState();
+        syncSettingsUI();
+        renderGrid();
+        fetchAiNews();
+      });
+    });
+
+    setInterval(() => {
+      if ((state.newsMode || "ko") !== "off" && aiNewsItems.length > 1 && !editMode) {
+        aiNewsIdx = (aiNewsIdx + 1) % aiNewsItems.length;
+        const box = document.querySelector(".info-news-box");
+        if (box) {
+          const cur = aiNewsItems[aiNewsIdx];
+          const topSpan = box.querySelector(".info-news-top span:first-child");
+          const countSpan = box.querySelector(".info-news-top span:last-child");
+          const titleEl = box.querySelector(".info-news-title");
+          if (topSpan) topSpan.textContent = cur.source || "AI NEWS";
+          if (countSpan) countSpan.textContent = `${aiNewsIdx + 1}/${aiNewsItems.length}`;
+          if (titleEl) titleEl.textContent = cur.title || "";
+        }
+      }
+    }, 9000);
+
+    fetchWeather();
+    fetchAiNews();
+    checkServerAndSync();
+  </script>
+</body>
+</html>

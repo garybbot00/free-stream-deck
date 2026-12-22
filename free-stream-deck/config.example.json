@@ -1,0 +1,74 @@
+{
+  "host": "0.0.0.0",
+  "port": 5000,
+  "gorilla_path": "",
+  "kakaotalk_path": "",
+  "whale_path": "",
+  "agents": {
+    "chatgpt": "",
+    "gemini": "",
+    "hermes": "",
+    "openbot": ""
+  },
+  "gorilla_channels": {
+    "lovefm": "",
+    "powerfm": "",
+    "gorillam": "",
+    "pick": ""
+  },
+  "gorilla_channel_coords": {
+    "lovefm": null,
+    "powerfm": null,
+    "gorillam": null,
+    "pick": null,
+    "play": null
+  },
+  "weather": {
+    "city": "Seoul",
+    "latitude": 37.5665,
+    "longitude": 126.978,
+    "timezone": "Asia/Seoul"
+  },
+  "calendar": {
+    "ical_url": "",
+    "max_events": 8
+  },
+  "apps": {
+    "gorilla": {
+      "label": "SBS Gorilla",
+      "paths": [
+        "%LOCALAPPDATA%\\SBS\\Gorilla\\Gorilla.exe",
+        "C:\\Program Files (x86)\\SBS\\Gorilla\\Gorilla.exe",
+        "C:\\Program Files\\SBS\\Gorilla\\Gorilla.exe"
+      ]
+    },
+    "whale": {
+      "label": "Naver Whale",
+      "paths": [
+        "C:\\Program Files\\Naver\\Naver Whale\\Application\\whale.exe",
+        "C:\\Program Files (x86)\\Naver\\Naver Whale\\Application\\whale.exe",
+        "%LOCALAPPDATA%\\Naver\\Naver Whale\\Application\\whale.exe"
+      ]
+    },
+    "explorer": {
+      "label": "File Explorer",
+      "command": "explorer.exe"
+    },
+    "calculator": {
+      "label": "Calculator",
+      "command": "calc.exe"
+    },
+    "notepad": {
+      "label": "Notepad",
+      "command": "notepad.exe"
+    },
+    "taskmgr": {
+      "label": "Task Manager",
+      "command": "taskmgr.exe"
+    },
+    "settings": {
+      "label": "Windows Settings",
+      "uri": "ms-settings:"
+    }
+  }
+}
